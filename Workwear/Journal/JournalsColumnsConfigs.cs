@@ -598,8 +598,8 @@ namespace workwear.Journal
 
 			TreeViewColumnsConfigFactory.Register<ProductJournalViewModel>(
 				() => FluentColumnsConfig<Product>.Create()
-					.AddColumn("Идентификатор").Resizable().AddTextRenderer(p => p.CatalogId)
-					.AddColumn("Наименование").Resizable().AddTextRenderer(p => p.Name)
+					.AddColumn("Идентификатор").Resizable().AddTextRenderer(p => p.CatalogId).SearchHighlight()
+					.AddColumn("Наименование").Resizable().AddTextRenderer(p => p.Name).SearchHighlight()
 					//.AddColumn("Производитель").Resizable().AddTextRenderer(p => p.Producer)
 					.Finish()
 			);
