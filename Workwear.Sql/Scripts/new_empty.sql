@@ -488,6 +488,7 @@ CREATE TABLE IF NOT EXISTS `nomenclature` (
   `sex` ENUM('Women','Men', 'Universal') NOT NULL DEFAULT 'Universal',
   `comment` TEXT NULL DEFAULT NULL,
   `number` VARCHAR(20) NULL DEFAULT NULL,
+  `gtin` VARCHAR(14) NULL DEFAULT NULL,
   `additional_info` TEXT NULL DEFAULT NULL,
   `protection_properties` VARCHAR(120) NULL DEFAULT NULL,
   `protection_class` VARCHAR(16) NULL DEFAULT NULL,

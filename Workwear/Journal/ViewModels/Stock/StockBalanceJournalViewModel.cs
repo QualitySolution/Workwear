@@ -105,6 +105,7 @@ namespace workwear.Journal.ViewModels.Stock
 					.WithLikeMode(LikeMatchMode.StringAnywhere)
 					.By("nomenclature.name")
 					.By("nomenclature.number")
+					.By("nomenclature.gtin")
 					.By("sizealias.name")
 					.By("heightalias.name")
 					.Finish();

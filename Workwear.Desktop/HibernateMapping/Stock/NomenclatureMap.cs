@@ -20,6 +20,7 @@ namespace Workwear.HibernateMapping.Stock
 			Map(x => x.Sex).Column("sex");
 			Map(x => x.Comment).Column("comment");
 			Map(x => x.Number).Column("number");
+			Map(x => x.Gtin).Column("gtin").Length(14).Nullable();
 			Map(x => x.AdditionalInfo).Column("additional_info");
 			Map(x => x.ProtectionСlass).Column("protection_class");
 			Map(x => x.ProtectionProperties).Column("protection_properties");
