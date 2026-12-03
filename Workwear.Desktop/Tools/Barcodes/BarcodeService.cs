@@ -180,7 +180,7 @@ namespace Workwear.Tools.Barcodes
 			}
 		}
 
-		public int CountBarcodesOnWarehouse(IUnitOfWork unitOfWork, StockPosition stockPosition, Warehouse warehouse)
+		public int CountBarcodesOnWarehouse(IUnitOfWork unitOfWork, StockPosition stockPosition, Warehouse warehouse, DateTime? onDate = null)
 		{
 			if (unitOfWork == null) throw new ArgumentNullException(nameof(unitOfWork));
 			if (stockPosition == null) throw new ArgumentNullException(nameof(stockPosition));
@@ -194,20 +194,24 @@ namespace Workwear.Tools.Barcodes
 			DutyNormIssueOperation lastDutyNormSubAlias = null;
 			WarehouseOperation lastWhSubAlias = null;
 			OverNormOperation lastOverNormSubAlias = null;
+			var operationTime = Projections.SqlFunction("coalesce", NHibernateUtil.DateTime,
+				Projections.Property(() => lastEmpSubAlias.OperationTime),
+				Projections.Property(() => lastDutyNormSubAlias.OperationTime),
+				Projections.Property(() => lastOverNormSubAlias.OperationTime),
+				Projections.Property(() => lastWhSubAlias.OperationTime));
 			var lastOperationIdSubQuery = QueryOver.Of(() => lastOperationSubAlias)
 				.Left.JoinAlias(() => lastOperationSubAlias.WarehouseOperation, () => lastWhSubAlias)
 				.Left.JoinAlias(() => lastOperationSubAlias.EmployeeIssueOperation, () => lastEmpSubAlias)
 				.Left.JoinAlias(() => lastOperationSubAlias.DutyNormIssueOperation, () => lastDutyNormSubAlias)
 				.Left.JoinAlias(() => lastOperationSubAlias.OverNormOperation, () => lastOverNormSubAlias)
 				.Where(() => lastOperationSubAlias.Barcode.Id == bAlias.Id)
-				.OrderBy(Projections.SqlFunction("coalesce", NHibernateUtil.Date,
-					Projections.Property(() => lastEmpSubAlias.OperationTime),
-					Projections.Property(() => lastDutyNormSubAlias.OperationTime),
-					Projections.Property(() => lastOverNormSubAlias.OperationTime),
-					Projections.Property(() => lastWhSubAlias.OperationTime)))
-					.Desc
+				.OrderBy(operationTime).Desc
+				.ThenBy(x => x.Id).Desc
 				.Select(x => x.Id)
 				.Take(1);
+
+			if(onDate.HasValue)
+				lastOperationIdSubQuery.UnderlyingCriteria.Add(Restrictions.Lt(operationTime, onDate.Value.Date.AddDays(1)));
 
 			int barcodesInStock = unitOfWork.Session.QueryOver<BarcodeOperation>(() => boAlias)
 				.JoinAlias(bo => bo.Barcode, () => bAlias)
