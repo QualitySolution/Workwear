@@ -1,5 +1,5 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
+using System.Threading;
 using QS.Cloud.Client;
 using QS.Cloud.WearLk.Manage;
 
@@ -13,11 +13,19 @@ namespace QS.Cloud.WearLk.Client {
 		
 		#region Запросы
 		
-		public IList<Product> Products()
+		public IList<Product> Products() => GetProducts(0, 0, string.Empty).Products;
+
+		public ProductsResponse GetProducts(int page, int pageSize, string searchQuery,
+			bool countOnly = false, CancellationToken cancellationToken = default)
 		{
 			var client = new ProductsManager.ProductsManagerClient(Channel);
-			var request = new ProductsRequest();
-			return client.GetProducts(request, Headers).Products.ToList();
+			var request = new ProductsRequest {
+				Page = page,
+				PageSize = pageSize,
+				SearchQuery = searchQuery ?? string.Empty,
+				CountOnly = countOnly
+			};
+			return client.GetProducts(request, Headers, cancellationToken: cancellationToken);
 		}
 		
 		public ProductResponse GetProduct(string catalogId)

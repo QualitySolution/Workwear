@@ -22,13 +22,17 @@ namespace Workwear.Journal.ViewModels.Catalog {
 		{
 			this.productsManagerService = productsManagerService;
 			Title = "Каталог продукции";
-			SearchEnabled = false;
 			
-			DataLoader = new AnyDataLoader<Product>(GetNodes);
+			DataLoader = new AnyDataLoader<Product>(GetNodes, GetTotalCount);
 		}
 		
-		private IList<Product> GetNodes(CancellationToken token) {
-			return productsManagerService.Products();
-		}
+		private IList<Product> GetNodes(int page, int pageSize, CancellationToken token) =>
+			productsManagerService.GetProducts(page, pageSize, SearchQuery, cancellationToken: token).Products;
+
+		private int GetTotalCount(CancellationToken token) =>
+			productsManagerService.GetProducts(0, 0, SearchQuery, countOnly: true, cancellationToken: token).TotalCount;
+
+		private string SearchQuery =>
+			Search.SearchValues != null ? string.Join(" ", Search.SearchValues) : null;
 	}
 }
