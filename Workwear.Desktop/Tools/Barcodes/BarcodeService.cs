@@ -199,19 +199,21 @@ namespace Workwear.Tools.Barcodes
 				Projections.Property(() => lastDutyNormSubAlias.OperationTime),
 				Projections.Property(() => lastOverNormSubAlias.OperationTime),
 				Projections.Property(() => lastWhSubAlias.OperationTime));
-			var lastOperationIdSubQuery = QueryOver.Of(() => lastOperationSubAlias)
+			var lastOperationQuery = QueryOver.Of(() => lastOperationSubAlias)
 				.Left.JoinAlias(() => lastOperationSubAlias.WarehouseOperation, () => lastWhSubAlias)
 				.Left.JoinAlias(() => lastOperationSubAlias.EmployeeIssueOperation, () => lastEmpSubAlias)
 				.Left.JoinAlias(() => lastOperationSubAlias.DutyNormIssueOperation, () => lastDutyNormSubAlias)
 				.Left.JoinAlias(() => lastOperationSubAlias.OverNormOperation, () => lastOverNormSubAlias)
-				.Where(() => lastOperationSubAlias.Barcode.Id == bAlias.Id)
+				.Where(() => lastOperationSubAlias.Barcode.Id == bAlias.Id);
+
+			if(onDate.HasValue)
+				lastOperationQuery.Where(Restrictions.Lt(operationTime, onDate.Value.Date.AddDays(1)));
+
+			var lastOperationIdSubQuery = lastOperationQuery
 				.OrderBy(operationTime).Desc
 				.ThenBy(x => x.Id).Desc
 				.Select(x => x.Id)
 				.Take(1);
-
-			if(onDate.HasValue)
-				lastOperationIdSubQuery.UnderlyingCriteria.Add(Restrictions.Lt(operationTime, onDate.Value.Date.AddDays(1)));
 
 			int barcodesInStock = unitOfWork.Session.QueryOver<BarcodeOperation>(() => boAlias)
 				.JoinAlias(bo => bo.Barcode, () => bAlias)
