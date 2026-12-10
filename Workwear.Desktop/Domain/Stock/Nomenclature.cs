@@ -64,6 +64,14 @@ namespace Workwear.Domain.Stock {
 			set => SetField(ref number, value?.Trim());
 		}
 
+		private string gtin;
+		[Display(Name = "Штрихкод товара (GTIN)")]
+		[StringLength(14)]
+		public virtual string Gtin {
+			get => gtin;
+			set => SetField(ref gtin, value?.Trim());
+		}
+
 		private string additionalInfo;
 		[Display(Name = "Модель, марка, артикул, класс защиты СИЗ, дерматологических СИЗ")]
 		public virtual string AdditionalInfo {
@@ -205,6 +213,7 @@ namespace Workwear.Domain.Stock {
 			Name = nomenclature.Name;
 			Type = nomenclature.Type;
 			Number = nomenclature.Number;
+			Gtin = nomenclature.Gtin;
 			Sex = nomenclature.Sex;
 			Comment = nomenclature.Comment;
 			Archival = nomenclature.Archival;

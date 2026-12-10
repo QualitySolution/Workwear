@@ -16,6 +16,7 @@ using Workwear.Domain.Company;
 using Workwear.Domain.Stock;
 using Workwear.Domain.Stock.Documents;
 using Workwear.Repository.Stock;
+using Workwear.Models.Operations;
 using Workwear.Tools.Sizes;
 using Workwear.ViewModels.Postomats;
 using Workwear.ViewModels.Stock;
@@ -32,6 +33,8 @@ namespace Workwear.ViewModels.ClothingService {
 		private readonly WriteOffViewModel writeoffDocVM;
 		private readonly WarehouseTransferViewModel transferDocVM;
 		private readonly OverNormItem overNormItem;
+		private AddGtinNode pendingGtin;
+		public bool AllowUnmarked { get; }
 		public BarcodeInfoViewModel BarcodeInfoViewModel { get; }
 
 		public ClothingAddViewModel(
@@ -47,7 +50,8 @@ namespace Workwear.ViewModels.ClothingService {
 			WarehouseTransferViewModel transferDocVm,
 			IValidator validator = null,
 			string UoWTitle = null,
-			UnitOfWorkProvider unitOfWorkProvider = null)
+			UnitOfWorkProvider unitOfWorkProvider = null,
+			bool allowUnmarked = false)
 			: base(unitOfWorkFactory, navigation, validator, UoWTitle, unitOfWorkProvider)
 		{
 			BarcodeInfoViewModel = barcodeInfoViewModel ?? throw new ArgumentNullException(nameof(barcodeInfoViewModel));
@@ -60,6 +64,10 @@ namespace Workwear.ViewModels.ClothingService {
 			this.writeoffDocVM = writeoffDocVm;
 			this.transferDocVM = transferDocVm;
 			overNormItem = overNormDocVm?.SelectedItem;
+			AllowUnmarked = allowUnmarked && overNormItem != null && overNormDocVM.Entity.Warehouse != null
+				&& overNormDocVM.OverNormModel.CanUseWithoutBarcodes;
+			if(AllowUnmarked)
+				BarcodeInfoViewModel.TryAddByGtin = TryAddByGtin;
 			_ = UoW; //Дёргаем, чтобы заполнился провайдер
 			Title = "Добавить в документ";
 			BarcodeInfoViewModel.PropertyChanged += BarcodeInfoViewModelOnPropertyChanged;
@@ -74,8 +82,8 @@ namespace Workwear.ViewModels.ClothingService {
 			set => SetField(ref activeClaim, value);
 		}
 
-		private IObservableList<IAddMarkNode> items = new ObservableList<IAddMarkNode>();
-		public virtual IObservableList<IAddMarkNode> Items {
+		private IObservableList<AddMarkNode> items = new ObservableList<AddMarkNode>();
+		public virtual IObservableList<AddMarkNode> Items {
 			get { return items; }
 			set { SetField(ref items, value); }
 		}
@@ -91,6 +99,8 @@ namespace Workwear.ViewModels.ClothingService {
 		public virtual bool AutoAdd { get; set; } = true;
 		public virtual bool CanAdd {
 			get {
+				if(pendingGtin != null)
+					return true;
 				if(overNormDocVM != null)
 					return BarcodeInfoViewModel.Barcode != null
 					       && string.IsNullOrEmpty(BarcodeInfoViewModel.LabelInfo)
@@ -125,6 +135,7 @@ namespace Workwear.ViewModels.ClothingService {
 			if(nameof(BarcodeInfoViewModel.Barcode) != e.PropertyName)
 				return;
 			
+			pendingGtin = null;
 			var barcode = BarcodeInfoViewModel.Barcode;
 			if(barcode == null) {
 				ActiveClaim = null;
@@ -223,7 +234,43 @@ namespace Workwear.ViewModels.ClothingService {
 			}
 		}
 
+		private bool TryAddByGtin(string gtin) {
+			pendingGtin = null;
+			var matches = overNormDocVM.UoW.Session.QueryOver<Nomenclature>()
+				.Where(x => x.Gtin == gtin).Take(2).List();
+			if(matches.Count != 1) {
+				OnPropertyChanged(nameof(CanAdd));
+				if(matches.Count == 0)
+					return false;
+				BarcodeInfoViewModel.LabelInfo = "Этот GTIN указан у нескольких номенклатур.";
+				return true;
+			}
+
+			var nomenclature = matches[0];
+			if(nomenclature.UseBarcode) {
+				BarcodeInfoViewModel.LabelInfo = "Эта номенклатура требует маркировки. Воспользуйтесь документом «Маркировка».";
+				OnPropertyChanged(nameof(CanAdd));
+				return true;
+			}
+			var variants = overNormDocVM.GetUnmarkedBalances(nomenclature);
+			pendingGtin = new AddGtinNode(nomenclature, overNormItem.Employee, variants);
+			BarcodeInfoViewModel.LabelInfo = variants.Count > 0 ? nomenclature.Name : $"{nomenclature.Name} — нет свободного остатка на складе.";
+			if(AutoAdd)
+				AddClaim();
+			OnPropertyChanged(nameof(CanAdd));
+			return true;
+		}
+
 		public void Accept() {
+			var groups = Items.OfType<AddGtinNode>().Where(x => x.Add).GroupBy(x => x.SelectedBalance?.Position).ToList();
+			foreach(var group in groups) {
+				if(group.Key == null || group.Count() > group.First().SelectedBalance.Amount) {
+					BarcodeInfoViewModel.LabelInfo = $"Для «{group.First().NomenclatureText}» выберите доступный остаток или снимите галочку.";
+					return;
+				}
+			}
+			foreach(var group in groups)
+				overNormDocVM.AddUnmarked(overNormItem, group.First().SelectedBalance, group.Count());
 			postomatDocVM?.AddItems(Claims);
 			returnDocVM?.AddItems(Claims);
 			foreach(var barcode in ScannedBarcodes.ToList()) {
@@ -236,6 +283,12 @@ namespace Workwear.ViewModels.ClothingService {
 		}
 
 		public void AddClaim() {
+			if(pendingGtin != null) {
+				Items.Add(pendingGtin);
+				pendingGtin = null;
+				OnPropertyChanged(nameof(CanAdd));
+				return;
+			}
 			if(overNormDocVM != null) {
 				if(BarcodeInfoViewModel.Barcode != null)
 					Items.Add(new AddMarkBarcodeNode(BarcodeInfoViewModel.Barcode, overNormItem?.Employee));
@@ -280,31 +333,45 @@ namespace Workwear.ViewModels.ClothingService {
 		#endregion
 	}
 
-	/// <summary>
-	/// Интерфейс  для добавления со сканера как заявок на обслуживание так и промаркированных позиций
-	/// </summary>
-	public interface IAddMarkNode {
-		bool Add { get; set; }
-		string BarcodeText { get; }
-		string EmployeeText { get; }
-		string NomenclatureText { get; }
-		string SizeText { get; }
+	public abstract class AddMarkNode {
+		public bool Add { get; set; } = true;
+		public abstract string BarcodeText { get; }
+		public abstract string EmployeeText { get; }
+		public abstract string NomenclatureText { get; }
+		public abstract string SizeText { get; }
+		public StockBalance SelectedBalance { get; set; }
 	}
 
-	public class AddMarkServiceClaimNode : IAddMarkNode {
+	public class AddGtinNode : AddMarkNode {
+		public AddGtinNode(Nomenclature nomenclature, EmployeeCard employee, IList<StockBalance> variants) {
+			BarcodeText = nomenclature.Gtin;
+			NomenclatureText = nomenclature.Name;
+			EmployeeText = employee.ShortName;
+			Variants = variants;
+			SelectedBalance = variants.Count == 1 ? variants[0] : null;
+			Add = variants.Count > 0;
+		}
+
+		public IList<StockBalance> Variants { get; }
+		public override string BarcodeText { get; }
+		public override string NomenclatureText { get; }
+		public override string EmployeeText { get; }
+		public override string SizeText => null;
+	}
+
+	public class AddMarkServiceClaimNode : AddMarkNode {
 		public AddMarkServiceClaimNode(ServiceClaim claim) {
 			Claim = claim;
 		}
 
 		public ServiceClaim Claim { get; }
-		public bool Add { get; set; } = true;
-		public string BarcodeText => Claim.Barcode.Title;
-		public string EmployeeText => Claim.Employee?.ShortName;
-		public string NomenclatureText => Claim.Barcode.Nomenclature.Name;
-		public string SizeText => SizeService.SizeTitle(Claim.Barcode.Size, Claim.Barcode.Height);
+		public override string BarcodeText => Claim.Barcode.Title;
+		public override string EmployeeText => Claim.Employee?.ShortName;
+		public override string NomenclatureText => Claim.Barcode.Nomenclature.Name;
+		public override string SizeText => SizeService.SizeTitle(Claim.Barcode.Size, Claim.Barcode.Height);
 	}
 
-	public class AddMarkBarcodeNode : IAddMarkNode {
+	public class AddMarkBarcodeNode : AddMarkNode {
 		public AddMarkBarcodeNode(Barcode barcode, EmployeeCard employee) {
 			Barcode = barcode;
 			Employee = employee;
@@ -312,10 +379,9 @@ namespace Workwear.ViewModels.ClothingService {
 
 		public Barcode Barcode { get; }
 		public EmployeeCard Employee { get; }
-		public bool Add { get; set; } = true;
-		public string BarcodeText => Barcode.Title;
-		public string EmployeeText => Employee?.ShortName;
-		public string NomenclatureText => Barcode.Nomenclature.Name;
-		public string SizeText => SizeService.SizeTitle(Barcode.Size, Barcode.Height);
+		public override string BarcodeText => Barcode.Title;
+		public override string EmployeeText => Employee?.ShortName;
+		public override string NomenclatureText => Barcode.Nomenclature.Name;
+		public override string SizeText => SizeService.SizeTitle(Barcode.Size, Barcode.Height);
 	}
 }
