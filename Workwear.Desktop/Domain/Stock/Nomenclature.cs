@@ -98,6 +98,14 @@ namespace Workwear.Domain.Stock {
 			get => weight;
 			set => SetField(ref weight, value);
 		}
+		private int? serviceLifeDays;
+		[Display(Name = "Срок эксплуатации (дней)")]
+		[Range(1, int.MaxValue, ErrorMessage = "Некорректный срок эксплуатации.")]
+		public virtual int? ServiceLifeDays {
+			get => serviceLifeDays;
+			set => SetField(ref serviceLifeDays, value);
+		}
+
 		private string catalogId;
 		[Display(Name = "ID каталога")]
 		[StringLength(24, ErrorMessage = "Максимальная длинна идентификатора в каталоге - 24 символа.")]
@@ -223,6 +231,7 @@ namespace Workwear.Domain.Stock {
 			ProtectionProperties = nomenclature.ProtectionProperties;
 			ProtectionСlass = nomenclature.ProtectionСlass;
 			Weight = nomenclature.Weight;
+			ServiceLifeDays = nomenclature.ServiceLifeDays;
 
 			foreach(var pt in nomenclature.ProtectionTools) 
 				ProtectionTools.Add(pt);

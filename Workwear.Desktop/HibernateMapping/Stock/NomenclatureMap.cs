@@ -25,6 +25,7 @@ namespace Workwear.HibernateMapping.Stock
 			Map(x => x.ProtectionСlass).Column("protection_class");
 			Map(x => x.ProtectionProperties).Column("protection_properties");
 			Map(x => x.Weight).Column("weight");
+			Map(x => x.ServiceLifeDays).Column("service_life_days");
 			Map(x => x.CatalogId).Column("catalog_id");
 			Map(x => x.Archival).Column("archival");
 			Map(x => x.SaleCost).Column("sale_cost");

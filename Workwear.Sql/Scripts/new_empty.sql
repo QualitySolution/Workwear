@@ -500,6 +500,7 @@ CREATE TABLE IF NOT EXISTS `nomenclature` (
   `sale_cost` DECIMAL(10,2) UNSIGNED NULL DEFAULT NULL,
   `rent_cost_day` DECIMAL(7,2) UNSIGNED NULL DEFAULT NULL,
   `use_barcode` TINYINT(1) NOT NULL DEFAULT 0,
+  `service_life_days` INT NULL DEFAULT NULL COMMENT 'Срок эксплуатации в днях',
   `washable` BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'Можно отдать в стирку',
   PRIMARY KEY (`id`),
   INDEX `last_update` (`last_update` ASC),

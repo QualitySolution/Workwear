@@ -124,6 +124,11 @@ namespace Workwear.ViewModels.Stock
 
 		public string UsedCurrency => CurrencyWorks.CurrencyShortName;
 
+		public virtual int ServiceLifeDays {
+			get => Entity.ServiceLifeDays ?? 0;
+			set => Entity.ServiceLifeDays = value == 0 ? (int?)null : value;
+		}
+
 		public virtual bool Archival {
 			get => Entity.Archival;
 			set {
@@ -217,6 +222,8 @@ namespace Workwear.ViewModels.Stock
 			return true;
 		}
 		private void Entity_PropertyChanged(object sender, PropertyChangedEventArgs e) {
+			if(e.PropertyName == nameof(Entity.ServiceLifeDays))
+				OnPropertyChanged(nameof(ServiceLifeDays));
 			if(e.PropertyName == nameof(Entity.Archival))
 				OnPropertyChanged(nameof(Archival));
 			if (e.PropertyName != nameof(Entity.Type)) return;
