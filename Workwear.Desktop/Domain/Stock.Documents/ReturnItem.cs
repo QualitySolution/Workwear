@@ -339,7 +339,7 @@ namespace Workwear.Domain.Stock.Documents {
 				Nomenclature = issueOperation.Nomenclature,
 				WearSize = issueOperation.WearSize,
 				Height = issueOperation.Height,
-				WearPercent = issueOperation.WearPercent,
+				WearPercent = issueOperation.CalculatePercentWear(document.Date),
 				ReturnFromOperation = issueOperation,
 				WarehouseOperation = new WarehouseOperation {
 					ReceiptWarehouse = document.Warehouse,
@@ -348,6 +348,7 @@ namespace Workwear.Domain.Stock.Documents {
 				}
 			};
 			warehouseOperation = returnFromOverNormOperation.WarehouseOperation;
+			warehouseOperation.WearPercent = returnFromOverNormOperation.WearPercent;
 			CopyBarcodeOperations(issueOperation.BarcodeOperations, returnFromOverNormOperation.BarcodeOperations, warehouseOperation, returningBarcodes,
 				x => x.OverNormOperation = returnFromOverNormOperation);
 			nomenclature = issueOperation.Nomenclature;

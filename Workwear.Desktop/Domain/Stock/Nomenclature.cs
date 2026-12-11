@@ -204,6 +204,15 @@ namespace Workwear.Domain.Stock {
 		}
 		#endregion
 		#region Функции
+		public virtual decimal? CalculateWearByServiceLife(DateTime start, DateTime atDate, decimal initialWear) {
+			if(ServiceLifeDays.GetValueOrDefault() <= 0)
+				return null;
+			if(atDate.Date <= start.Date)
+				return initialWear;
+			
+			return Math.Round(initialWear + (decimal)(atDate.Date - start.Date).Days / ServiceLifeDays.Value, 2);
+		}
+
 		public virtual bool MatchingEmployeeSex(Sex employeeSex) {
 			if(Sex == ClothesSex.Universal)
 				return true;

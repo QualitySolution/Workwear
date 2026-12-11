@@ -275,8 +275,11 @@ namespace Workwear.Domain.Operations {
                 AutoWriteoffDate = UseAutoWriteoff ? ExpiryByNorm : null;
 	        }
         }
-        public virtual decimal CalculatePercentWear(DateTime atDate) => 
-	        CalculatePercentWear(atDate, StartOfUse, ExpiryByNorm, WearPercent);
+		public virtual decimal CalculatePercentWear(DateTime atDate) =>
+			ExpiryByNorm.HasValue
+				? CalculatePercentWear(atDate, StartOfUse, ExpiryByNorm, WearPercent)
+				: Nomenclature?.CalculateWearByServiceLife(StartOfUse ?? OperationTime, atDate, WearPercent) ?? WearPercent;
+
         public virtual decimal CalculateDepreciationCost(DateTime atDate) =>
 			CalculateDepreciationCost(atDate, StartOfUse, ExpiryByNorm, WarehouseOperation?.Cost ?? 0m);
         #endregion
