@@ -72,18 +72,18 @@ image::stock-documents_stock-income_sizes.png[]
 
 NOTE: В одной строке документа нельзя одновременно учитывать маркированные и немаркированные СИЗ одной выдачи.
 
-image::stock-documents_employee-return.png[]
+image::stock-documents_return.png[]
 
 Документ имеет три печатные формы:
 
 .Лист учёта возврата выданной спецодежды
 ****
-image::stock-documents_employee-return_print.png[]
+image::stock-documents_return_print.png[]
 ****
 
 .Ведомость возврата
 ****
-image::stock-documents_employee-return_print-statment.png[]
+image::stock-documents_return_print-statment.png[]
 ****
 
 == Выдача со склада
