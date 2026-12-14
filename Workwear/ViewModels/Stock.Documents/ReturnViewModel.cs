@@ -294,6 +294,8 @@ namespace Workwear.ViewModels.Stock.Documents {
 			if(barcode == null)
 				return null;
 			barcode = UoW.GetById<Barcode>(barcode.Id);
+			if(Entity.FindItemByBarcode(barcode) != null)
+				return $"{barcode.Title}: метка уже добавлена в этот документ.";
 			var lastOperation = barcodeRepository.GetLastOperationAt(barcode, Entity.Date);
 			if(lastOperation?.CurrentEmployee == null && lastOperation?.CurrentDutyNorm == null)
 				return $"{barcode.Title} на {Entity.Date:d} не числится ни за сотрудником, ни за дежурной нормой.";
@@ -307,15 +309,15 @@ namespace Workwear.ViewModels.Stock.Documents {
 			if(lastOperation?.CurrentEmployee != null && lastOperation.EmployeeIssueOperation != null)
 				AddOrExtendItem(barcode,
 					i => i.ReturnFrom == ReturnFrom.Employee && DomainHelper.EqualDomainObjects(i.IssuedEmployeeOnOperation, lastOperation.EmployeeIssueOperation),
-					() => Entity.AddItem(lastOperation.EmployeeIssueOperation, 1, barcodes: new[] { barcode }));
+					() => Entity.AddItem(lastOperation.EmployeeIssueOperation, barcode));
 			else if(lastOperation?.CurrentEmployee != null && lastOperation.OverNormOperation != null)
 				AddOrExtendItem(barcode,
 					i => i.ReturnFrom == ReturnFrom.OverNorm && DomainHelper.EqualDomainObjects(i.IssuedOverNormOperation, lastOperation.OverNormOperation),
-					() => Entity.AddItem(lastOperation.OverNormOperation, 1, barcodes: new[] { barcode }));
+					() => Entity.AddItem(lastOperation.OverNormOperation, barcode));
 			else if(lastOperation?.CurrentDutyNorm != null)
 				AddOrExtendItem(barcode,
 					i => i.ReturnFrom == ReturnFrom.DutyNorm && DomainHelper.EqualDomainObjects(i.IssuedDutyNormOnOperation, lastOperation.DutyNormIssueOperation),
-					() => Entity.AddItem(lastOperation.DutyNormIssueOperation, 1, barcodes: new[] { barcode }));
+					() => Entity.AddItem(lastOperation.DutyNormIssueOperation, barcode));
 			else {
 				interactiveService.ShowMessage(ImportanceLevel.Warning, $"{barcode.Title}: ни к чему не привязан.");
 				return;
@@ -364,15 +366,15 @@ namespace Workwear.ViewModels.Stock.Documents {
 			var notAddedClaims = new List<int>();
 			foreach(var claim in claims) {
 				if(overNormOperations.TryGetValue(claim.Id, out var overNormOperation)) {
-					Entity.AddItem(overNormOperation, 1, ConfirmCloseClaim(claim) ? claim : null, new[] { claim.Barcode });
+					Entity.AddItem(overNormOperation, claim.Barcode, ConfirmCloseClaim(claim) ? claim : null);
 					continue;
 				}
 				if(employeeOperations.TryGetValue(claim.Id, out var employeeOperation)) {
-					Entity.AddItem(employeeOperation, 1, ConfirmCloseClaim(claim) ? claim : null, new[] { claim.Barcode });
+					Entity.AddItem(employeeOperation, claim.Barcode, ConfirmCloseClaim(claim) ? claim : null);
 					continue;
 				}
 				if(dutyNormOperations.TryGetValue(claim.Id, out var dutyNormOperation)) {
-					Entity.AddItem(dutyNormOperation, 1, ConfirmCloseClaim(claim) ? claim : null, new[] { claim.Barcode });
+					Entity.AddItem(dutyNormOperation, claim.Barcode, ConfirmCloseClaim(claim) ? claim : null);
 					continue;
 				}
 
@@ -469,7 +471,7 @@ namespace Workwear.ViewModels.Stock.Documents {
 
 				var barcodes = barcodeOperationRepository.GetBarcodes(availableBarcodeIds, UoW);
 				foreach(var barcode in barcodes)
-					Entity.AddItem(operation, 1, barcodes: new[] { barcode });
+					Entity.AddItem(operation, barcode);
 				var remainder = node.Amount - barcodes.Count;
 				if(remainder > 0)
 					Entity.AddItem(operation, remainder);
@@ -494,7 +496,7 @@ namespace Workwear.ViewModels.Stock.Documents {
 
 			var barcodes = barcodeOperationRepository.GetBarcodes(availableBarcodeIds, UoW);
 			foreach(var barcode in barcodes)
-				Entity.AddItem(operation, 1, barcodes: new[] { barcode });
+				Entity.AddItem(operation, barcode);
 			var free = amount - barcodes.Count;
 			if(free > 0)
 				Entity.AddItem(operation, free);
@@ -517,7 +519,7 @@ namespace Workwear.ViewModels.Stock.Documents {
 
 			var barcodes = barcodeOperationRepository.GetBarcodes(availableBarcodeIds, UoW);
 			foreach(var barcode in barcodes)
-				Entity.AddItem(operation, 1, barcodes: new[] { barcode });
+				Entity.AddItem(operation, barcode);
 			var free = amount - barcodes.Count;
 			if(free > 0)
 				Entity.AddItem(operation, free);
@@ -544,7 +546,7 @@ namespace Workwear.ViewModels.Stock.Documents {
 			var barcodes = GetSelectedBarcodes(e);
 
 			foreach(var barcode in barcodes)
-				Entity.AddItem(operation, 1, barcodes: new[] { barcode });
+				Entity.AddItem(operation, barcode);
 			CalculateTotal();
 		}
 
@@ -554,7 +556,7 @@ namespace Workwear.ViewModels.Stock.Documents {
 			var barcodes = GetSelectedBarcodes(e);
 
 			foreach(var barcode in barcodes)
-				Entity.AddItem(operation, 1, barcodes: new[] { barcode });
+				Entity.AddItem(operation, barcode);
 			CalculateTotal();
 		}
 
@@ -564,7 +566,7 @@ namespace Workwear.ViewModels.Stock.Documents {
 			var barcodes = GetSelectedBarcodes(e);
 
 			foreach(var barcode in barcodes)
-				Entity.AddItem(operation, 1, barcodes: new[] { barcode });
+				Entity.AddItem(operation, barcode);
 			CalculateTotal();
 		}
 

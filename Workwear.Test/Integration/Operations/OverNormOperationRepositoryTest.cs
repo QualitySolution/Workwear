@@ -90,7 +90,7 @@ namespace Workwear.Test.Integration.Operations {
 					Warehouse = warehouse,
 					Date = new DateTime(2026, 7, 5)
 				};
-				returnDocument.AddItem(issuedOperation, 1, barcodes: new[] { returnedBarcode });
+				returnDocument.AddItem(issuedOperation, returnedBarcode);
 				returnDocument.UpdateOperations(uow);
 				uow.Save(returnDocument);
 				uow.Commit();

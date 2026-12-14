@@ -246,7 +246,7 @@ namespace Workwear.Test.Integration.Tools
 					Warehouse = warehouse,
 					Date = new DateTime(2026, 7, 5)
 				};
-				var returnItem = returnDocument.AddItem(sourceOperation, 1, barcodes: new[] { returningBarcode });
+				var returnItem = returnDocument.AddItem(sourceOperation, returningBarcode);
 				returnDocument.UpdateOperations(uow);
 				uow.Save(returnDocument);
 				uow.Commit();
