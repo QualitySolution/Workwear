@@ -24,6 +24,8 @@ namespace Workwear.Views.Stock
 
 		private global::Gamma.GtkWidgets.yTextView ytextComment;
 
+		private global::Gtk.Label label_life_days;
+
 		private global::Gtk.Label label1;
 
 		private global::Gtk.Label label7;
@@ -59,6 +61,12 @@ namespace Workwear.Views.Stock
 		private global::Gamma.GtkWidgets.yEntry yentryProtectionClass;
 
 		private global::Gamma.GtkWidgets.yEntry yentryProtectionProperties;
+
+		private global::Gamma.GtkWidgets.yHBox yhbox_life_days;
+
+		private global::Gamma.GtkWidgets.ySpinButton yspinbutton_life_days;
+
+		private global::Gamma.GtkWidgets.yLabel ylabel_2_life_days;
 
 		private global::Gamma.GtkWidgets.yHBox yhbox1;
 
@@ -168,7 +176,7 @@ namespace Workwear.Views.Stock
 			this.tabs.Name = "tabs";
 			this.tabs.CurrentPage = 0;
 			// Container child tabs.Gtk.Notebook+NotebookChild
-			this.table2 = new global::Gtk.Table(((uint)(17)), ((uint)(2)), false);
+			this.table2 = new global::Gtk.Table(((uint)(18)), ((uint)(2)), false);
 			this.table2.Name = "table2";
 			this.table2.RowSpacing = ((uint)(6));
 			this.table2.ColumnSpacing = ((uint)(6));
@@ -186,8 +194,8 @@ namespace Workwear.Views.Stock
 			this.checkWashable.Yalign = 0F;
 			this.table2.Add(this.checkWashable);
 			global::Gtk.Table.TableChild w8 = ((global::Gtk.Table.TableChild)(this.table2[this.checkWashable]));
-			w8.TopAttach = ((uint)(14));
-			w8.BottomAttach = ((uint)(15));
+			w8.TopAttach = ((uint)(15));
+			w8.BottomAttach = ((uint)(16));
 			w8.LeftAttach = ((uint)(1));
 			w8.RightAttach = ((uint)(2));
 			w8.XOptions = ((global::Gtk.AttachOptions)(4));
@@ -204,11 +212,23 @@ namespace Workwear.Views.Stock
 			this.GtkScrolledWindow.Add(this.ytextComment);
 			this.table2.Add(this.GtkScrolledWindow);
 			global::Gtk.Table.TableChild w10 = ((global::Gtk.Table.TableChild)(this.table2[this.GtkScrolledWindow]));
-			w10.TopAttach = ((uint)(16));
-			w10.BottomAttach = ((uint)(17));
+			w10.TopAttach = ((uint)(17));
+			w10.BottomAttach = ((uint)(18));
 			w10.LeftAttach = ((uint)(1));
 			w10.RightAttach = ((uint)(2));
 			w10.XOptions = ((global::Gtk.AttachOptions)(4));
+			// Container child table2.Gtk.Table+TableChild
+			this.label_life_days = new global::Gtk.Label();
+			this.label_life_days.TooltipMarkup = "Используется, когда явно не задан срок по норме.";
+			this.label_life_days.Name = "label_life_days";
+			this.label_life_days.Xalign = 1F;
+			this.label_life_days.LabelProp = global::Mono.Unix.Catalog.GetString("Срок эксплуатации:");
+			this.table2.Add(this.label_life_days);
+			global::Gtk.Table.TableChild w11 = ((global::Gtk.Table.TableChild)(this.table2[this.label_life_days]));
+			w11.TopAttach = ((uint)(7));
+			w11.BottomAttach = ((uint)(8));
+			w11.XOptions = ((global::Gtk.AttachOptions)(4));
+			w11.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.label1 = new global::Gtk.Label();
 			this.label1.Name = "label1";
@@ -216,22 +236,22 @@ namespace Workwear.Views.Stock
 			this.label1.Yalign = 0F;
 			this.label1.LabelProp = global::Mono.Unix.Catalog.GetString("Комментарий:");
 			this.table2.Add(this.label1);
-			global::Gtk.Table.TableChild w11 = ((global::Gtk.Table.TableChild)(this.table2[this.label1]));
-			w11.TopAttach = ((uint)(16));
-			w11.BottomAttach = ((uint)(17));
-			w11.XOptions = ((global::Gtk.AttachOptions)(4));
-			w11.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w12 = ((global::Gtk.Table.TableChild)(this.table2[this.label1]));
+			w12.TopAttach = ((uint)(17));
+			w12.BottomAttach = ((uint)(18));
+			w12.XOptions = ((global::Gtk.AttachOptions)(4));
+			w12.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.label7 = new global::Gtk.Label();
 			this.label7.Name = "label7";
 			this.label7.Xalign = 1F;
 			this.label7.LabelProp = global::Mono.Unix.Catalog.GetString("Номенклатурный номер:");
 			this.table2.Add(this.label7);
-			global::Gtk.Table.TableChild w12 = ((global::Gtk.Table.TableChild)(this.table2[this.label7]));
-			w12.TopAttach = ((uint)(3));
-			w12.BottomAttach = ((uint)(4));
-			w12.XOptions = ((global::Gtk.AttachOptions)(4));
-			w12.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w13 = ((global::Gtk.Table.TableChild)(this.table2[this.label7]));
+			w13.TopAttach = ((uint)(3));
+			w13.BottomAttach = ((uint)(4));
+			w13.XOptions = ((global::Gtk.AttachOptions)(4));
+			w13.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.label8 = new global::Gtk.Label();
 			this.label8.Name = "label8";
@@ -239,11 +259,11 @@ namespace Workwear.Views.Stock
 			this.label8.LabelProp = global::Mono.Unix.Catalog.GetString("Наименование<span foreground=\"red\">*</span>:");
 			this.label8.UseMarkup = true;
 			this.table2.Add(this.label8);
-			global::Gtk.Table.TableChild w13 = ((global::Gtk.Table.TableChild)(this.table2[this.label8]));
-			w13.TopAttach = ((uint)(2));
-			w13.BottomAttach = ((uint)(3));
-			w13.XOptions = ((global::Gtk.AttachOptions)(4));
-			w13.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w14 = ((global::Gtk.Table.TableChild)(this.table2[this.label8]));
+			w14.TopAttach = ((uint)(2));
+			w14.BottomAttach = ((uint)(3));
+			w14.XOptions = ((global::Gtk.AttachOptions)(4));
+			w14.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.label9 = new global::Gtk.Label();
 			this.label9.Name = "label9";
@@ -251,44 +271,44 @@ namespace Workwear.Views.Stock
 			this.label9.LabelProp = global::Mono.Unix.Catalog.GetString("Тип номенклатуры<span foreground=\"red\">*</span>:");
 			this.label9.UseMarkup = true;
 			this.table2.Add(this.label9);
-			global::Gtk.Table.TableChild w14 = ((global::Gtk.Table.TableChild)(this.table2[this.label9]));
-			w14.TopAttach = ((uint)(1));
-			w14.BottomAttach = ((uint)(2));
-			w14.XOptions = ((global::Gtk.AttachOptions)(4));
-			w14.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w15 = ((global::Gtk.Table.TableChild)(this.table2[this.label9]));
+			w15.TopAttach = ((uint)(1));
+			w15.BottomAttach = ((uint)(2));
+			w15.XOptions = ((global::Gtk.AttachOptions)(4));
+			w15.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.labelSaleCost = new global::Gtk.Label();
 			this.labelSaleCost.Name = "labelSaleCost";
 			this.labelSaleCost.Xalign = 1F;
 			this.labelSaleCost.LabelProp = global::Mono.Unix.Catalog.GetString("Стоимость продажи:");
 			this.table2.Add(this.labelSaleCost);
-			global::Gtk.Table.TableChild w15 = ((global::Gtk.Table.TableChild)(this.table2[this.labelSaleCost]));
-			w15.TopAttach = ((uint)(10));
-			w15.BottomAttach = ((uint)(11));
-			w15.XOptions = ((global::Gtk.AttachOptions)(4));
-			w15.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w16 = ((global::Gtk.Table.TableChild)(this.table2[this.labelSaleCost]));
+			w16.TopAttach = ((uint)(11));
+			w16.BottomAttach = ((uint)(12));
+			w16.XOptions = ((global::Gtk.AttachOptions)(4));
+			w16.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.labelSaleRent = new global::Gtk.Label();
 			this.labelSaleRent.Name = "labelSaleRent";
 			this.labelSaleRent.Xalign = 1F;
 			this.labelSaleRent.LabelProp = global::Mono.Unix.Catalog.GetString("Стоимость аренды за день:");
 			this.table2.Add(this.labelSaleRent);
-			global::Gtk.Table.TableChild w16 = ((global::Gtk.Table.TableChild)(this.table2[this.labelSaleRent]));
-			w16.TopAttach = ((uint)(11));
-			w16.BottomAttach = ((uint)(12));
-			w16.XOptions = ((global::Gtk.AttachOptions)(4));
-			w16.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w17 = ((global::Gtk.Table.TableChild)(this.table2[this.labelSaleRent]));
+			w17.TopAttach = ((uint)(12));
+			w17.BottomAttach = ((uint)(13));
+			w17.XOptions = ((global::Gtk.AttachOptions)(4));
+			w17.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.labelWeight = new global::Gtk.Label();
 			this.labelWeight.Name = "labelWeight";
 			this.labelWeight.Xalign = 1F;
 			this.labelWeight.LabelProp = global::Mono.Unix.Catalog.GetString("Вес:");
 			this.table2.Add(this.labelWeight);
-			global::Gtk.Table.TableChild w17 = ((global::Gtk.Table.TableChild)(this.table2[this.labelWeight]));
-			w17.TopAttach = ((uint)(9));
-			w17.BottomAttach = ((uint)(10));
-			w17.XOptions = ((global::Gtk.AttachOptions)(4));
-			w17.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w18 = ((global::Gtk.Table.TableChild)(this.table2[this.labelWeight]));
+			w18.TopAttach = ((uint)(10));
+			w18.BottomAttach = ((uint)(11));
+			w18.XOptions = ((global::Gtk.AttachOptions)(4));
+			w18.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.ycheckArchival = new global::Gamma.GtkWidgets.yCheckButton();
 			this.ycheckArchival.CanFocus = true;
@@ -297,11 +317,11 @@ namespace Workwear.Views.Stock
 			this.ycheckArchival.DrawIndicator = true;
 			this.ycheckArchival.UseUnderline = true;
 			this.table2.Add(this.ycheckArchival);
-			global::Gtk.Table.TableChild w18 = ((global::Gtk.Table.TableChild)(this.table2[this.ycheckArchival]));
-			w18.LeftAttach = ((uint)(1));
-			w18.RightAttach = ((uint)(2));
-			w18.XOptions = ((global::Gtk.AttachOptions)(4));
-			w18.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w19 = ((global::Gtk.Table.TableChild)(this.table2[this.ycheckArchival]));
+			w19.LeftAttach = ((uint)(1));
+			w19.RightAttach = ((uint)(2));
+			w19.XOptions = ((global::Gtk.AttachOptions)(4));
+			w19.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.ycheckBarcode = new global::Gamma.GtkWidgets.yCheckButton();
 			this.ycheckBarcode.CanFocus = true;
@@ -310,13 +330,13 @@ namespace Workwear.Views.Stock
 			this.ycheckBarcode.DrawIndicator = true;
 			this.ycheckBarcode.UseUnderline = true;
 			this.table2.Add(this.ycheckBarcode);
-			global::Gtk.Table.TableChild w19 = ((global::Gtk.Table.TableChild)(this.table2[this.ycheckBarcode]));
-			w19.TopAttach = ((uint)(13));
-			w19.BottomAttach = ((uint)(14));
-			w19.LeftAttach = ((uint)(1));
-			w19.RightAttach = ((uint)(2));
-			w19.XOptions = ((global::Gtk.AttachOptions)(4));
-			w19.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w20 = ((global::Gtk.Table.TableChild)(this.table2[this.ycheckBarcode]));
+			w20.TopAttach = ((uint)(14));
+			w20.BottomAttach = ((uint)(15));
+			w20.LeftAttach = ((uint)(1));
+			w20.RightAttach = ((uint)(2));
+			w20.XOptions = ((global::Gtk.AttachOptions)(4));
+			w20.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.ycomboClothesSex = new global::Gamma.Widgets.yEnumComboBox();
 			this.ycomboClothesSex.Name = "ycomboClothesSex";
@@ -325,13 +345,13 @@ namespace Workwear.Views.Stock
 			this.ycomboClothesSex.UseShortTitle = false;
 			this.ycomboClothesSex.DefaultFirst = false;
 			this.table2.Add(this.ycomboClothesSex);
-			global::Gtk.Table.TableChild w20 = ((global::Gtk.Table.TableChild)(this.table2[this.ycomboClothesSex]));
-			w20.TopAttach = ((uint)(12));
-			w20.BottomAttach = ((uint)(13));
-			w20.LeftAttach = ((uint)(1));
-			w20.RightAttach = ((uint)(2));
-			w20.XOptions = ((global::Gtk.AttachOptions)(4));
-			w20.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w21 = ((global::Gtk.Table.TableChild)(this.table2[this.ycomboClothesSex]));
+			w21.TopAttach = ((uint)(13));
+			w21.BottomAttach = ((uint)(14));
+			w21.LeftAttach = ((uint)(1));
+			w21.RightAttach = ((uint)(2));
+			w21.XOptions = ((global::Gtk.AttachOptions)(4));
+			w21.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.yentryAdditionalInfo = new global::Gamma.GtkWidgets.yEntry();
 			this.yentryAdditionalInfo.CanFocus = true;
@@ -339,13 +359,13 @@ namespace Workwear.Views.Stock
 			this.yentryAdditionalInfo.IsEditable = true;
 			this.yentryAdditionalInfo.InvisibleChar = '•';
 			this.table2.Add(this.yentryAdditionalInfo);
-			global::Gtk.Table.TableChild w21 = ((global::Gtk.Table.TableChild)(this.table2[this.yentryAdditionalInfo]));
-			w21.TopAttach = ((uint)(4));
-			w21.BottomAttach = ((uint)(5));
-			w21.LeftAttach = ((uint)(1));
-			w21.RightAttach = ((uint)(2));
-			w21.XOptions = ((global::Gtk.AttachOptions)(4));
-			w21.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w22 = ((global::Gtk.Table.TableChild)(this.table2[this.yentryAdditionalInfo]));
+			w22.TopAttach = ((uint)(4));
+			w22.BottomAttach = ((uint)(5));
+			w22.LeftAttach = ((uint)(1));
+			w22.RightAttach = ((uint)(2));
+			w22.XOptions = ((global::Gtk.AttachOptions)(4));
+			w22.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.yentryGTIN = new global::Gamma.GtkWidgets.yEntry();
 			this.yentryGTIN.CanFocus = true;
@@ -353,19 +373,7 @@ namespace Workwear.Views.Stock
 			this.yentryGTIN.IsEditable = true;
 			this.yentryGTIN.InvisibleChar = '•';
 			this.table2.Add(this.yentryGTIN);
-			global::Gtk.Table.TableChild w22 = ((global::Gtk.Table.TableChild)(this.table2[this.yentryGTIN]));
-			w22.TopAttach = ((uint)(7));
-			w22.BottomAttach = ((uint)(8));
-			w22.LeftAttach = ((uint)(1));
-			w22.RightAttach = ((uint)(2));
-			w22.XOptions = ((global::Gtk.AttachOptions)(4));
-			w22.YOptions = ((global::Gtk.AttachOptions)(4));
-			// Container child table2.Gtk.Table+TableChild
-			this.yentryItemsCatalogId = new global::QS.Views.Control.EntityEntry();
-			this.yentryItemsCatalogId.Events = ((global::Gdk.EventMask)(256));
-			this.yentryItemsCatalogId.Name = "yentryItemsCatalogId";
-			this.table2.Add(this.yentryItemsCatalogId);
-			global::Gtk.Table.TableChild w23 = ((global::Gtk.Table.TableChild)(this.table2[this.yentryItemsCatalogId]));
+			global::Gtk.Table.TableChild w23 = ((global::Gtk.Table.TableChild)(this.table2[this.yentryGTIN]));
 			w23.TopAttach = ((uint)(8));
 			w23.BottomAttach = ((uint)(9));
 			w23.LeftAttach = ((uint)(1));
@@ -373,17 +381,29 @@ namespace Workwear.Views.Stock
 			w23.XOptions = ((global::Gtk.AttachOptions)(4));
 			w23.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
-			this.yentryItemsType = new global::QS.Views.Control.EntityEntry();
-			this.yentryItemsType.Events = ((global::Gdk.EventMask)(256));
-			this.yentryItemsType.Name = "yentryItemsType";
-			this.table2.Add(this.yentryItemsType);
-			global::Gtk.Table.TableChild w24 = ((global::Gtk.Table.TableChild)(this.table2[this.yentryItemsType]));
-			w24.TopAttach = ((uint)(1));
-			w24.BottomAttach = ((uint)(2));
+			this.yentryItemsCatalogId = new global::QS.Views.Control.EntityEntry();
+			this.yentryItemsCatalogId.Events = ((global::Gdk.EventMask)(256));
+			this.yentryItemsCatalogId.Name = "yentryItemsCatalogId";
+			this.table2.Add(this.yentryItemsCatalogId);
+			global::Gtk.Table.TableChild w24 = ((global::Gtk.Table.TableChild)(this.table2[this.yentryItemsCatalogId]));
+			w24.TopAttach = ((uint)(9));
+			w24.BottomAttach = ((uint)(10));
 			w24.LeftAttach = ((uint)(1));
 			w24.RightAttach = ((uint)(2));
 			w24.XOptions = ((global::Gtk.AttachOptions)(4));
 			w24.YOptions = ((global::Gtk.AttachOptions)(4));
+			// Container child table2.Gtk.Table+TableChild
+			this.yentryItemsType = new global::QS.Views.Control.EntityEntry();
+			this.yentryItemsType.Events = ((global::Gdk.EventMask)(256));
+			this.yentryItemsType.Name = "yentryItemsType";
+			this.table2.Add(this.yentryItemsType);
+			global::Gtk.Table.TableChild w25 = ((global::Gtk.Table.TableChild)(this.table2[this.yentryItemsType]));
+			w25.TopAttach = ((uint)(1));
+			w25.BottomAttach = ((uint)(2));
+			w25.LeftAttach = ((uint)(1));
+			w25.RightAttach = ((uint)(2));
+			w25.XOptions = ((global::Gtk.AttachOptions)(4));
+			w25.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.yentryName = new global::Gamma.GtkWidgets.yEntry();
 			this.yentryName.CanFocus = true;
@@ -392,12 +412,12 @@ namespace Workwear.Views.Stock
 			this.yentryName.MaxLength = 240;
 			this.yentryName.InvisibleChar = '●';
 			this.table2.Add(this.yentryName);
-			global::Gtk.Table.TableChild w25 = ((global::Gtk.Table.TableChild)(this.table2[this.yentryName]));
-			w25.TopAttach = ((uint)(2));
-			w25.BottomAttach = ((uint)(3));
-			w25.LeftAttach = ((uint)(1));
-			w25.RightAttach = ((uint)(2));
-			w25.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w26 = ((global::Gtk.Table.TableChild)(this.table2[this.yentryName]));
+			w26.TopAttach = ((uint)(2));
+			w26.BottomAttach = ((uint)(3));
+			w26.LeftAttach = ((uint)(1));
+			w26.RightAttach = ((uint)(2));
+			w26.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.yentryNumber = new global::Gamma.GtkWidgets.yEntry();
 			this.yentryNumber.CanFocus = true;
@@ -406,13 +426,13 @@ namespace Workwear.Views.Stock
 			this.yentryNumber.MaxLength = 20;
 			this.yentryNumber.InvisibleChar = '●';
 			this.table2.Add(this.yentryNumber);
-			global::Gtk.Table.TableChild w26 = ((global::Gtk.Table.TableChild)(this.table2[this.yentryNumber]));
-			w26.TopAttach = ((uint)(3));
-			w26.BottomAttach = ((uint)(4));
-			w26.LeftAttach = ((uint)(1));
-			w26.RightAttach = ((uint)(2));
-			w26.XOptions = ((global::Gtk.AttachOptions)(4));
-			w26.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w27 = ((global::Gtk.Table.TableChild)(this.table2[this.yentryNumber]));
+			w27.TopAttach = ((uint)(3));
+			w27.BottomAttach = ((uint)(4));
+			w27.LeftAttach = ((uint)(1));
+			w27.RightAttach = ((uint)(2));
+			w27.XOptions = ((global::Gtk.AttachOptions)(4));
+			w27.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.yentryProtectionClass = new global::Gamma.GtkWidgets.yEntry();
 			this.yentryProtectionClass.CanFocus = true;
@@ -420,13 +440,13 @@ namespace Workwear.Views.Stock
 			this.yentryProtectionClass.IsEditable = true;
 			this.yentryProtectionClass.InvisibleChar = '•';
 			this.table2.Add(this.yentryProtectionClass);
-			global::Gtk.Table.TableChild w27 = ((global::Gtk.Table.TableChild)(this.table2[this.yentryProtectionClass]));
-			w27.TopAttach = ((uint)(5));
-			w27.BottomAttach = ((uint)(6));
-			w27.LeftAttach = ((uint)(1));
-			w27.RightAttach = ((uint)(2));
-			w27.XOptions = ((global::Gtk.AttachOptions)(4));
-			w27.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w28 = ((global::Gtk.Table.TableChild)(this.table2[this.yentryProtectionClass]));
+			w28.TopAttach = ((uint)(5));
+			w28.BottomAttach = ((uint)(6));
+			w28.LeftAttach = ((uint)(1));
+			w28.RightAttach = ((uint)(2));
+			w28.XOptions = ((global::Gtk.AttachOptions)(4));
+			w28.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.yentryProtectionProperties = new global::Gamma.GtkWidgets.yEntry();
 			this.yentryProtectionProperties.CanFocus = true;
@@ -434,13 +454,46 @@ namespace Workwear.Views.Stock
 			this.yentryProtectionProperties.IsEditable = true;
 			this.yentryProtectionProperties.InvisibleChar = '•';
 			this.table2.Add(this.yentryProtectionProperties);
-			global::Gtk.Table.TableChild w28 = ((global::Gtk.Table.TableChild)(this.table2[this.yentryProtectionProperties]));
-			w28.TopAttach = ((uint)(6));
-			w28.BottomAttach = ((uint)(7));
-			w28.LeftAttach = ((uint)(1));
-			w28.RightAttach = ((uint)(2));
-			w28.XOptions = ((global::Gtk.AttachOptions)(4));
-			w28.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w29 = ((global::Gtk.Table.TableChild)(this.table2[this.yentryProtectionProperties]));
+			w29.TopAttach = ((uint)(6));
+			w29.BottomAttach = ((uint)(7));
+			w29.LeftAttach = ((uint)(1));
+			w29.RightAttach = ((uint)(2));
+			w29.XOptions = ((global::Gtk.AttachOptions)(4));
+			w29.YOptions = ((global::Gtk.AttachOptions)(4));
+			// Container child table2.Gtk.Table+TableChild
+			this.yhbox_life_days = new global::Gamma.GtkWidgets.yHBox();
+			this.yhbox_life_days.Name = "yhbox_life_days";
+			this.yhbox_life_days.Spacing = 6;
+			// Container child yhbox_life_days.Gtk.Box+BoxChild
+			this.yspinbutton_life_days = new global::Gamma.GtkWidgets.ySpinButton(0D, 99999999D, 1D);
+			this.yspinbutton_life_days.CanFocus = true;
+			this.yspinbutton_life_days.Name = "yspinbutton_life_days";
+			this.yspinbutton_life_days.Adjustment.PageIncrement = 10D;
+			this.yspinbutton_life_days.ClimbRate = 1D;
+			this.yspinbutton_life_days.Numeric = true;
+			this.yspinbutton_life_days.ValueAsDecimal = 0m;
+			this.yspinbutton_life_days.ValueAsInt = 0;
+			this.yhbox_life_days.Add(this.yspinbutton_life_days);
+			global::Gtk.Box.BoxChild w30 = ((global::Gtk.Box.BoxChild)(this.yhbox_life_days[this.yspinbutton_life_days]));
+			w30.Position = 0;
+			// Container child yhbox_life_days.Gtk.Box+BoxChild
+			this.ylabel_2_life_days = new global::Gamma.GtkWidgets.yLabel();
+			this.ylabel_2_life_days.Name = "ylabel_2_life_days";
+			this.ylabel_2_life_days.LabelProp = global::Mono.Unix.Catalog.GetString("дней");
+			this.yhbox_life_days.Add(this.ylabel_2_life_days);
+			global::Gtk.Box.BoxChild w31 = ((global::Gtk.Box.BoxChild)(this.yhbox_life_days[this.ylabel_2_life_days]));
+			w31.Position = 1;
+			w31.Expand = false;
+			w31.Fill = false;
+			this.table2.Add(this.yhbox_life_days);
+			global::Gtk.Table.TableChild w32 = ((global::Gtk.Table.TableChild)(this.table2[this.yhbox_life_days]));
+			w32.TopAttach = ((uint)(7));
+			w32.BottomAttach = ((uint)(8));
+			w32.LeftAttach = ((uint)(1));
+			w32.RightAttach = ((uint)(2));
+			w32.XOptions = ((global::Gtk.AttachOptions)(4));
+			w32.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.yhbox1 = new global::Gamma.GtkWidgets.yHBox();
 			this.yhbox1.Name = "yhbox1";
@@ -450,10 +503,10 @@ namespace Workwear.Views.Stock
 			this.ylabelAvgRating.Name = "ylabelAvgRating";
 			this.ylabelAvgRating.LabelProp = global::Mono.Unix.Catalog.GetString("ylabel2");
 			this.yhbox1.Add(this.ylabelAvgRating);
-			global::Gtk.Box.BoxChild w29 = ((global::Gtk.Box.BoxChild)(this.yhbox1[this.ylabelAvgRating]));
-			w29.Position = 0;
-			w29.Expand = false;
-			w29.Fill = false;
+			global::Gtk.Box.BoxChild w33 = ((global::Gtk.Box.BoxChild)(this.yhbox1[this.ylabelAvgRating]));
+			w33.Position = 0;
+			w33.Expand = false;
+			w33.Fill = false;
 			// Container child yhbox1.Gtk.Box+BoxChild
 			this.ybuttonratingDetails = new global::Gamma.GtkWidgets.yButton();
 			this.ybuttonratingDetails.CanFocus = true;
@@ -461,18 +514,18 @@ namespace Workwear.Views.Stock
 			this.ybuttonratingDetails.UseUnderline = true;
 			this.ybuttonratingDetails.Label = global::Mono.Unix.Catalog.GetString("Подробнее");
 			this.yhbox1.Add(this.ybuttonratingDetails);
-			global::Gtk.Box.BoxChild w30 = ((global::Gtk.Box.BoxChild)(this.yhbox1[this.ybuttonratingDetails]));
-			w30.Position = 1;
-			w30.Expand = false;
-			w30.Fill = false;
+			global::Gtk.Box.BoxChild w34 = ((global::Gtk.Box.BoxChild)(this.yhbox1[this.ybuttonratingDetails]));
+			w34.Position = 1;
+			w34.Expand = false;
+			w34.Fill = false;
 			this.table2.Add(this.yhbox1);
-			global::Gtk.Table.TableChild w31 = ((global::Gtk.Table.TableChild)(this.table2[this.yhbox1]));
-			w31.TopAttach = ((uint)(15));
-			w31.BottomAttach = ((uint)(16));
-			w31.LeftAttach = ((uint)(1));
-			w31.RightAttach = ((uint)(2));
-			w31.XOptions = ((global::Gtk.AttachOptions)(4));
-			w31.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w35 = ((global::Gtk.Table.TableChild)(this.table2[this.yhbox1]));
+			w35.TopAttach = ((uint)(16));
+			w35.BottomAttach = ((uint)(17));
+			w35.LeftAttach = ((uint)(1));
+			w35.RightAttach = ((uint)(2));
+			w35.XOptions = ((global::Gtk.AttachOptions)(4));
+			w35.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.yhbox2 = new global::Gamma.GtkWidgets.yHBox();
 			this.yhbox2.Name = "yhbox2";
@@ -488,25 +541,25 @@ namespace Workwear.Views.Stock
 			this.yspinbuttonSaleCost.ValueAsDecimal = 0m;
 			this.yspinbuttonSaleCost.ValueAsInt = 0;
 			this.yhbox2.Add(this.yspinbuttonSaleCost);
-			global::Gtk.Box.BoxChild w32 = ((global::Gtk.Box.BoxChild)(this.yhbox2[this.yspinbuttonSaleCost]));
-			w32.Position = 0;
+			global::Gtk.Box.BoxChild w36 = ((global::Gtk.Box.BoxChild)(this.yhbox2[this.yspinbuttonSaleCost]));
+			w36.Position = 0;
 			// Container child yhbox2.Gtk.Box+BoxChild
 			this.ylabel_Currency1 = new global::Gamma.GtkWidgets.yLabel();
 			this.ylabel_Currency1.Name = "ylabel_Currency1";
 			this.ylabel_Currency1.LabelProp = global::Mono.Unix.Catalog.GetString("₽");
 			this.yhbox2.Add(this.ylabel_Currency1);
-			global::Gtk.Box.BoxChild w33 = ((global::Gtk.Box.BoxChild)(this.yhbox2[this.ylabel_Currency1]));
-			w33.Position = 1;
-			w33.Expand = false;
-			w33.Fill = false;
+			global::Gtk.Box.BoxChild w37 = ((global::Gtk.Box.BoxChild)(this.yhbox2[this.ylabel_Currency1]));
+			w37.Position = 1;
+			w37.Expand = false;
+			w37.Fill = false;
 			this.table2.Add(this.yhbox2);
-			global::Gtk.Table.TableChild w34 = ((global::Gtk.Table.TableChild)(this.table2[this.yhbox2]));
-			w34.TopAttach = ((uint)(10));
-			w34.BottomAttach = ((uint)(11));
-			w34.LeftAttach = ((uint)(1));
-			w34.RightAttach = ((uint)(2));
-			w34.XOptions = ((global::Gtk.AttachOptions)(4));
-			w34.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w38 = ((global::Gtk.Table.TableChild)(this.table2[this.yhbox2]));
+			w38.TopAttach = ((uint)(11));
+			w38.BottomAttach = ((uint)(12));
+			w38.LeftAttach = ((uint)(1));
+			w38.RightAttach = ((uint)(2));
+			w38.XOptions = ((global::Gtk.AttachOptions)(4));
+			w38.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.yhbox3 = new global::Gamma.GtkWidgets.yHBox();
 			this.yhbox3.Name = "yhbox3";
@@ -522,25 +575,25 @@ namespace Workwear.Views.Stock
 			this.yspinbuttonRentCost.ValueAsDecimal = 0m;
 			this.yspinbuttonRentCost.ValueAsInt = 0;
 			this.yhbox3.Add(this.yspinbuttonRentCost);
-			global::Gtk.Box.BoxChild w35 = ((global::Gtk.Box.BoxChild)(this.yhbox3[this.yspinbuttonRentCost]));
-			w35.Position = 0;
+			global::Gtk.Box.BoxChild w39 = ((global::Gtk.Box.BoxChild)(this.yhbox3[this.yspinbuttonRentCost]));
+			w39.Position = 0;
 			// Container child yhbox3.Gtk.Box+BoxChild
 			this.ylabel_Currency2 = new global::Gamma.GtkWidgets.yLabel();
 			this.ylabel_Currency2.Name = "ylabel_Currency2";
 			this.ylabel_Currency2.LabelProp = global::Mono.Unix.Catalog.GetString("₽");
 			this.yhbox3.Add(this.ylabel_Currency2);
-			global::Gtk.Box.BoxChild w36 = ((global::Gtk.Box.BoxChild)(this.yhbox3[this.ylabel_Currency2]));
-			w36.Position = 1;
-			w36.Expand = false;
-			w36.Fill = false;
+			global::Gtk.Box.BoxChild w40 = ((global::Gtk.Box.BoxChild)(this.yhbox3[this.ylabel_Currency2]));
+			w40.Position = 1;
+			w40.Expand = false;
+			w40.Fill = false;
 			this.table2.Add(this.yhbox3);
-			global::Gtk.Table.TableChild w37 = ((global::Gtk.Table.TableChild)(this.table2[this.yhbox3]));
-			w37.TopAttach = ((uint)(11));
-			w37.BottomAttach = ((uint)(12));
-			w37.LeftAttach = ((uint)(1));
-			w37.RightAttach = ((uint)(2));
-			w37.XOptions = ((global::Gtk.AttachOptions)(4));
-			w37.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w41 = ((global::Gtk.Table.TableChild)(this.table2[this.yhbox3]));
+			w41.TopAttach = ((uint)(12));
+			w41.BottomAttach = ((uint)(13));
+			w41.LeftAttach = ((uint)(1));
+			w41.RightAttach = ((uint)(2));
+			w41.XOptions = ((global::Gtk.AttachOptions)(4));
+			w41.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.yhbox4 = new global::Gamma.GtkWidgets.yHBox();
 			this.yhbox4.Name = "yhbox4";
@@ -555,36 +608,36 @@ namespace Workwear.Views.Stock
 			this.yspinbuttonWeight.ValueAsDecimal = 0m;
 			this.yspinbuttonWeight.ValueAsInt = 0;
 			this.yhbox4.Add(this.yspinbuttonWeight);
-			global::Gtk.Box.BoxChild w38 = ((global::Gtk.Box.BoxChild)(this.yhbox4[this.yspinbuttonWeight]));
-			w38.Position = 0;
+			global::Gtk.Box.BoxChild w42 = ((global::Gtk.Box.BoxChild)(this.yhbox4[this.yspinbuttonWeight]));
+			w42.Position = 0;
 			// Container child yhbox4.Gtk.Box+BoxChild
 			this.ylabel_weight_unit = new global::Gamma.GtkWidgets.yLabel();
 			this.ylabel_weight_unit.Name = "ylabel_weight_unit";
 			this.ylabel_weight_unit.LabelProp = global::Mono.Unix.Catalog.GetString("грамм");
 			this.yhbox4.Add(this.ylabel_weight_unit);
-			global::Gtk.Box.BoxChild w39 = ((global::Gtk.Box.BoxChild)(this.yhbox4[this.ylabel_weight_unit]));
-			w39.Position = 1;
-			w39.Expand = false;
-			w39.Fill = false;
+			global::Gtk.Box.BoxChild w43 = ((global::Gtk.Box.BoxChild)(this.yhbox4[this.ylabel_weight_unit]));
+			w43.Position = 1;
+			w43.Expand = false;
+			w43.Fill = false;
 			this.table2.Add(this.yhbox4);
-			global::Gtk.Table.TableChild w40 = ((global::Gtk.Table.TableChild)(this.table2[this.yhbox4]));
-			w40.TopAttach = ((uint)(9));
-			w40.BottomAttach = ((uint)(10));
-			w40.LeftAttach = ((uint)(1));
-			w40.RightAttach = ((uint)(2));
-			w40.XOptions = ((global::Gtk.AttachOptions)(4));
-			w40.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w44 = ((global::Gtk.Table.TableChild)(this.table2[this.yhbox4]));
+			w44.TopAttach = ((uint)(10));
+			w44.BottomAttach = ((uint)(11));
+			w44.LeftAttach = ((uint)(1));
+			w44.RightAttach = ((uint)(2));
+			w44.XOptions = ((global::Gtk.AttachOptions)(4));
+			w44.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.ylabel1 = new global::Gamma.GtkWidgets.yLabel();
 			this.ylabel1.Name = "ylabel1";
 			this.ylabel1.Xalign = 1F;
 			this.ylabel1.LabelProp = global::Mono.Unix.Catalog.GetString("Средняя оценка:");
 			this.table2.Add(this.ylabel1);
-			global::Gtk.Table.TableChild w41 = ((global::Gtk.Table.TableChild)(this.table2[this.ylabel1]));
-			w41.TopAttach = ((uint)(15));
-			w41.BottomAttach = ((uint)(16));
-			w41.XOptions = ((global::Gtk.AttachOptions)(4));
-			w41.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w45 = ((global::Gtk.Table.TableChild)(this.table2[this.ylabel1]));
+			w45.TopAttach = ((uint)(16));
+			w45.BottomAttach = ((uint)(17));
+			w45.XOptions = ((global::Gtk.AttachOptions)(4));
+			w45.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.ylabelAdditionalInfo = new global::Gamma.GtkWidgets.yLabel();
 			this.ylabelAdditionalInfo.TooltipMarkup = "Отображается на оборотной стороне карточки сотрдника.";
@@ -593,11 +646,11 @@ namespace Workwear.Views.Stock
 			this.ylabelAdditionalInfo.LabelProp = global::Mono.Unix.Catalog.GetString("Модель, марка, артикул, класс\nзащиты СИЗ, дерматологических СИЗ:");
 			this.ylabelAdditionalInfo.Justify = ((global::Gtk.Justification)(1));
 			this.table2.Add(this.ylabelAdditionalInfo);
-			global::Gtk.Table.TableChild w42 = ((global::Gtk.Table.TableChild)(this.table2[this.ylabelAdditionalInfo]));
-			w42.TopAttach = ((uint)(4));
-			w42.BottomAttach = ((uint)(5));
-			w42.XOptions = ((global::Gtk.AttachOptions)(4));
-			w42.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w46 = ((global::Gtk.Table.TableChild)(this.table2[this.ylabelAdditionalInfo]));
+			w46.TopAttach = ((uint)(4));
+			w46.BottomAttach = ((uint)(5));
+			w46.XOptions = ((global::Gtk.AttachOptions)(4));
+			w46.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.ylabelCatalogId = new global::Gamma.GtkWidgets.yLabel();
 			this.ylabelCatalogId.TooltipMarkup = "Отображается на оборотной стороне карточки сотрдника.";
@@ -606,22 +659,22 @@ namespace Workwear.Views.Stock
 			this.ylabelCatalogId.LabelProp = global::Mono.Unix.Catalog.GetString("Идентификатор в каталоге:");
 			this.ylabelCatalogId.Justify = ((global::Gtk.Justification)(1));
 			this.table2.Add(this.ylabelCatalogId);
-			global::Gtk.Table.TableChild w43 = ((global::Gtk.Table.TableChild)(this.table2[this.ylabelCatalogId]));
-			w43.TopAttach = ((uint)(8));
-			w43.BottomAttach = ((uint)(9));
-			w43.XOptions = ((global::Gtk.AttachOptions)(4));
-			w43.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w47 = ((global::Gtk.Table.TableChild)(this.table2[this.ylabelCatalogId]));
+			w47.TopAttach = ((uint)(9));
+			w47.BottomAttach = ((uint)(10));
+			w47.XOptions = ((global::Gtk.AttachOptions)(4));
+			w47.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.ylabelClothesSex = new global::Gamma.GtkWidgets.yLabel();
 			this.ylabelClothesSex.Name = "ylabelClothesSex";
 			this.ylabelClothesSex.Xalign = 1F;
 			this.ylabelClothesSex.LabelProp = global::Mono.Unix.Catalog.GetString("Пол спецодежды:");
 			this.table2.Add(this.ylabelClothesSex);
-			global::Gtk.Table.TableChild w44 = ((global::Gtk.Table.TableChild)(this.table2[this.ylabelClothesSex]));
-			w44.TopAttach = ((uint)(12));
-			w44.BottomAttach = ((uint)(13));
-			w44.XOptions = ((global::Gtk.AttachOptions)(4));
-			w44.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w48 = ((global::Gtk.Table.TableChild)(this.table2[this.ylabelClothesSex]));
+			w48.TopAttach = ((uint)(13));
+			w48.BottomAttach = ((uint)(14));
+			w48.XOptions = ((global::Gtk.AttachOptions)(4));
+			w48.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.ylabelGTIN = new global::Gamma.GtkWidgets.yLabel();
 			this.ylabelGTIN.Name = "ylabelGTIN";
@@ -629,11 +682,11 @@ namespace Workwear.Views.Stock
 			this.ylabelGTIN.LabelProp = global::Mono.Unix.Catalog.GetString("Штрихкод товара (GTIN):");
 			this.ylabelGTIN.Justify = ((global::Gtk.Justification)(1));
 			this.table2.Add(this.ylabelGTIN);
-			global::Gtk.Table.TableChild w45 = ((global::Gtk.Table.TableChild)(this.table2[this.ylabelGTIN]));
-			w45.TopAttach = ((uint)(7));
-			w45.BottomAttach = ((uint)(8));
-			w45.XOptions = ((global::Gtk.AttachOptions)(4));
-			w45.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w49 = ((global::Gtk.Table.TableChild)(this.table2[this.ylabelGTIN]));
+			w49.TopAttach = ((uint)(8));
+			w49.BottomAttach = ((uint)(9));
+			w49.XOptions = ((global::Gtk.AttachOptions)(4));
+			w49.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.ylabelProtectionClass = new global::Gamma.GtkWidgets.yLabel();
 			this.ylabelProtectionClass.TooltipMarkup = "Отображается на оборотной стороне карточки сотрдника.";
@@ -642,11 +695,11 @@ namespace Workwear.Views.Stock
 			this.ylabelProtectionClass.LabelProp = global::Mono.Unix.Catalog.GetString("Класс защиты:");
 			this.ylabelProtectionClass.Justify = ((global::Gtk.Justification)(1));
 			this.table2.Add(this.ylabelProtectionClass);
-			global::Gtk.Table.TableChild w46 = ((global::Gtk.Table.TableChild)(this.table2[this.ylabelProtectionClass]));
-			w46.TopAttach = ((uint)(5));
-			w46.BottomAttach = ((uint)(6));
-			w46.XOptions = ((global::Gtk.AttachOptions)(4));
-			w46.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w50 = ((global::Gtk.Table.TableChild)(this.table2[this.ylabelProtectionClass]));
+			w50.TopAttach = ((uint)(5));
+			w50.BottomAttach = ((uint)(6));
+			w50.XOptions = ((global::Gtk.AttachOptions)(4));
+			w50.YOptions = ((global::Gtk.AttachOptions)(4));
 			// Container child table2.Gtk.Table+TableChild
 			this.ylabelProtectionProperties = new global::Gamma.GtkWidgets.yLabel();
 			this.ylabelProtectionProperties.TooltipMarkup = "Отображается на оборотной стороне карточки сотрдника.";
@@ -655,11 +708,11 @@ namespace Workwear.Views.Stock
 			this.ylabelProtectionProperties.LabelProp = global::Mono.Unix.Catalog.GetString("Защитные свойства:");
 			this.ylabelProtectionProperties.Justify = ((global::Gtk.Justification)(1));
 			this.table2.Add(this.ylabelProtectionProperties);
-			global::Gtk.Table.TableChild w47 = ((global::Gtk.Table.TableChild)(this.table2[this.ylabelProtectionProperties]));
-			w47.TopAttach = ((uint)(6));
-			w47.BottomAttach = ((uint)(7));
-			w47.XOptions = ((global::Gtk.AttachOptions)(4));
-			w47.YOptions = ((global::Gtk.AttachOptions)(4));
+			global::Gtk.Table.TableChild w51 = ((global::Gtk.Table.TableChild)(this.table2[this.ylabelProtectionProperties]));
+			w51.TopAttach = ((uint)(6));
+			w51.BottomAttach = ((uint)(7));
+			w51.XOptions = ((global::Gtk.AttachOptions)(4));
+			w51.YOptions = ((global::Gtk.AttachOptions)(4));
 			this.tabs.Add(this.table2);
 			// Notebook tab
 			this.label13 = new global::Gtk.Label();
@@ -668,8 +721,8 @@ namespace Workwear.Views.Stock
 			this.tabs.SetTabLabel(this.table2, this.label13);
 			this.label13.ShowAll();
 			this.dialog1_VBox.Add(this.tabs);
-			global::Gtk.Box.BoxChild w49 = ((global::Gtk.Box.BoxChild)(this.dialog1_VBox[this.tabs]));
-			w49.Position = 1;
+			global::Gtk.Box.BoxChild w53 = ((global::Gtk.Box.BoxChild)(this.dialog1_VBox[this.tabs]));
+			w53.Position = 1;
 			this.Add(this.dialog1_VBox);
 			if ((this.Child != null))
 			{

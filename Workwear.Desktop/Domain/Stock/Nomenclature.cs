@@ -98,12 +98,12 @@ namespace Workwear.Domain.Stock {
 			get => weight;
 			set => SetField(ref weight, value);
 		}
-		private int? serviceLifeDays;
+		private int? lifeDays;
 		[Display(Name = "Срок эксплуатации (дней)")]
 		[Range(1, int.MaxValue, ErrorMessage = "Некорректный срок эксплуатации.")]
-		public virtual int? ServiceLifeDays {
-			get => serviceLifeDays;
-			set => SetField(ref serviceLifeDays, value);
+		public virtual int? LifeDays {
+			get => lifeDays;
+			set => SetField(ref lifeDays, value);
 		}
 
 		private string catalogId;
@@ -205,12 +205,12 @@ namespace Workwear.Domain.Stock {
 		#endregion
 		#region Функции
 		public virtual decimal? CalculateWearByServiceLife(DateTime start, DateTime atDate, decimal initialWear) {
-			if(ServiceLifeDays.GetValueOrDefault() <= 0)
+			if(LifeDays.GetValueOrDefault() <= 0)
 				return null;
 			if(atDate.Date <= start.Date)
 				return initialWear;
 			
-			return Math.Round(initialWear + (decimal)(atDate.Date - start.Date).Days / ServiceLifeDays.Value, 2);
+			return Math.Round(initialWear + (decimal)(atDate.Date - start.Date).Days / LifeDays.Value, 2);
 		}
 
 		public virtual bool MatchingEmployeeSex(Sex employeeSex) {
@@ -240,7 +240,7 @@ namespace Workwear.Domain.Stock {
 			ProtectionProperties = nomenclature.ProtectionProperties;
 			ProtectionСlass = nomenclature.ProtectionСlass;
 			Weight = nomenclature.Weight;
-			ServiceLifeDays = nomenclature.ServiceLifeDays;
+			LifeDays = nomenclature.LifeDays;
 
 			foreach(var pt in nomenclature.ProtectionTools) 
 				ProtectionTools.Add(pt);
