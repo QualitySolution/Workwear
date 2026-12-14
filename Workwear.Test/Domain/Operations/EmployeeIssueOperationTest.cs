@@ -277,13 +277,7 @@ namespace Workwear.Test.Domain.Operations
 		[TestCase("2018-2-5", "2018-1-31", null, 0.35, ExpectedResult = 0.35)]
 		public decimal CalculatePercentWear_Writeoff_WearPercentTest (DateTime calcDate, DateTime? startOfUse, DateTime? expiryByNorm, decimal beginWearPercent)
 		{
-			var issue = new EmployeeIssueOperation();
-			issue.WearPercent = beginWearPercent;
-			issue.StartOfUse = startOfUse;
-			issue.ExpiryByNorm = expiryByNorm;
-
-			var atDate = calcDate;
-			return issue.CalculatePercentWear(atDate);
+			return EmployeeIssueOperation.CalculatePercentWear(calcDate, startOfUse, expiryByNorm, beginWearPercent);
 		}
 
 		[Test(Description = "Проверка даты списания при условии, что выданная по номенклатуре спецодежда имеет процент износа")]
