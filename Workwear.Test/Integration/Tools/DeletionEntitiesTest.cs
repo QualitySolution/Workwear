@@ -156,7 +156,7 @@ namespace Workwear.Test.Integration.Tools
 			}
 		}
 
-		[Test(Description = "Проверяем удаление документа возврата выдачи вне нормы с маркировкой.")]
+		[Test(Description = "При удалении документа возврата маркированной вещи удаляются операция возврата вне нормы и её складская операция. Исходная выдача и привязки обоих штрихкодов к ней сохраняются.")]
 		[Category("Integrated")]
 		public void Deletion_OverNormReturnWithBarcode_DoesNotDeleteSourceIssueTest()
 		{

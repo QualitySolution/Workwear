@@ -7,10 +7,12 @@ using Workwear.Domain.Stock.Documents;
 namespace Workwear.Test.Domain.Stock.Documents {
 	[TestFixture]
 	public class ReturnOverNormTest {
-		[Test(Description = "Проверяет износ при возврате выдачи сверх нормы.")]
-		[TestCase(100, 0.25, 0.45)]
-		[TestCase(100, 1.25, 1.45)] //штатная в этом процессе ситуация с перееизносом
-		[TestCase(null, 0.25, 0.25)]
+		[TestCase(100, 0.25, 0.45,
+			Description = "При возврате выдачи вне нормы 20 дней эксплуатации из 100 увеличивают износ с 25 до 45% в строке возврата и складской операции.")]
+		[TestCase(100, 1.25, 1.45,
+			Description = "При возврате выдачи вне нормы износ свыше 100% допустим. В строке возврата и складской операции износ возрастает со 125 до 145%.")]
+		[TestCase(null, 0.25, 0.25,
+			Description = "При возврате выдачи вне нормы без срока эксплуатации исходный износ 25% сохраняется в строке возврата и складской операции.")]
 		public void OverNormReturn(int? serviceLifeDays, decimal initialWear, decimal expectedWear) {
 			var nomenclature = new Nomenclature { LifeDays = serviceLifeDays };
 			var issue = new OverNormOperation {

@@ -12,7 +12,7 @@ using Workwear.Domain.Stock.Documents;
 namespace Workwear.Test.Domain.Stock.Documents {
 	[TestFixture(TestOf = typeof(Return))]
 	public class ReturnTest {
-		[Test(Description = "Для каждой уникальной метки одной выдачи создаётся отдельная строка с количеством 1.")]
+		[Test(Description = "При возврате от сотрудника для каждого штрихкода одной выдачи создаётся строка с количеством 1. Повторное добавление первого штрихкода оставляет две строки по одной единице.")]
 		public void AddItem_EmployeeIssueWithRepeatedBarcodes_AddsOnlyNewBarcode() {
 			var firstBarcode = new Barcode { Title = "100001" };
 			var secondBarcode = new Barcode { Title = "100002" };
@@ -54,7 +54,7 @@ namespace Workwear.Test.Domain.Stock.Documents {
 			Assert.That(document.Items[0].Amount, Is.EqualTo(2));
 		}
 
-		[Test(Description = "Повторный AddItem с другим штрихкодом для той же дежурной выдачи должен добавлять отдельную строку, а не пропускаться как \"уже добавлено\".")]
+		[Test(Description = "При возврате двух вещей из одной выдачи по дежурной норме разные штрихкоды создают две строки с количеством 1 в каждой.")]
 		public void AddItem_DutyNormIssueTwiceWithDifferentBarcodes_AddsTwoSeparateItems() {
 			var firstBarcode = new Barcode { Title = "300001" };
 			var secondBarcode = new Barcode { Title = "300002" };
@@ -95,7 +95,7 @@ namespace Workwear.Test.Domain.Stock.Documents {
 			Assert.That(document.Items[0].Amount, Is.EqualTo(2));
 		}
 
-		[Test(Description = "Повторный AddItem с другим штрихкодом для той же выдачи вне нормы должен добавлять отдельную строку, а не пропускаться как \"уже добавлено\".")]
+		[Test(Description = "При возврате двух вещей из одной выдачи вне нормы разные штрихкоды создают две строки с количеством 1 в каждой.")]
 		public void AddItem_OverNormTwiceWithDifferentBarcodes_AddsTwoSeparateItems() {
 			var firstBarcode = new Barcode { Title = "400001" };
 			var secondBarcode = new Barcode { Title = "400002" };
@@ -148,7 +148,7 @@ namespace Workwear.Test.Domain.Stock.Documents {
 			Assert.That(document.Items[0].Amount, Is.EqualTo(2));
 		}
 
-		[Test(Description = "Документ возврата не проходит валидацию, если одна и та же метка добавлена в двух разных строках документа.")]
+		[Test(Description = "При добавлении того же штрихкода из другой выдачи используется существующая строка возврата. Если дубликат всё же попал в документ, проверка сообщает об ошибке с указанием штрихкода.")]
 		public void Validate_SameBarcodeInTwoItems_ReturnsValidationError() {
 			var barcode = new Barcode { Title = "100001" };
 			var firstIssueOperation = new EmployeeIssueOperation {
@@ -183,7 +183,7 @@ namespace Workwear.Test.Domain.Stock.Documents {
 			Assert.That(errors.Select(x => x.ErrorMessage), Has.Some.Contains(barcode.Title));
 		}
 
-		[Test(Description = "Документ возврата без повторяющихся меток проходит эту проверку валидации.")]
+		[Test(Description = "Документ возврата с двумя строками одной выдачи проходит проверку, если у каждой строки свой штрихкод.")]
 		public void Validate_NoDuplicateBarcodes_DoesNotReturnDuplicateValidationError() {
 			var firstBarcode = new Barcode { Title = "100001" };
 			var secondBarcode = new Barcode { Title = "100002" };
