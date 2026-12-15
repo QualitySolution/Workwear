@@ -28,8 +28,10 @@ namespace Workwear.Journal.ViewModels.Stock {
 			IUnitOfWorkFactory unitOfWorkFactory,
 			IInteractiveService interactiveService,
 			INavigationManager navigation,
-			ILifetimeScope autofacScope
+			ILifetimeScope autofacScope,
+			EmployeeCard employee = null
 		) : base(unitOfWorkFactory, interactiveService, navigation) {
+			Employee = employee;
 			JournalFilter = Filter = autofacScope.Resolve<OverNormIssuedJournalFilterViewModel>(
 				new TypedParameter(typeof(JournalViewModelBase), this));
 			DataLoader = new AnyDataLoader<OverNormIssuedJournalNode>(GetNodes);
@@ -44,15 +46,7 @@ namespace Workwear.Journal.ViewModels.Stock {
 		#endregion
 
 		public OverNormIssuedJournalFilterViewModel Filter { get; }
-
-		private EmployeeCard employee;
-		public EmployeeCard Employee {
-			get => employee;
-			set {
-				if(SetField(ref employee, value))
-					DataLoader?.LoadData(false);
-			}
-		}
+		private EmployeeCard Employee { get; }
 
 		private IList<OverNormIssuedJournalNode> GetNodes(CancellationToken cancellation) {
 			using(var uow = UnitOfWorkFactory.CreateWithoutRoot()) {

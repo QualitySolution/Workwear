@@ -27,27 +27,37 @@ namespace Workwear.ViewModels.ClothingService {
 		public string BarcodeText {
 			get => barcodeText;
 			set {
-				if(SetField(ref barcodeText, value.Trim())) {
-					if(BarcodeService.CheckBarcode(barcodeText, baseParameters.ClothingMarkingType)) {
-						if(ActionBarcodes.ContainsKey(barcodeText)) {
-							LabelInfo = ActionBarcodes[barcodeText].title;
-							ActionBarcodes[barcodeText].action();
-							BarcodeText = String.Empty;
-							return;
-						}
-						var barcode = barcodeRepository.GetBarcodeByString(barcodeText);
-						if(barcode != null) {
-							LabelInfo = null;
-							Barcode = barcode;
-							BarcodeText = String.Empty;
-						}
-						else {
-							LabelInfo = "Метка не найдена";
-							Barcode = null;
-						}
-					}
-				}
+				if(SetField(ref barcodeText, value.Trim()) && barcodeText.Length > 0)
+					ProcessScan();
 			}
+		}
+
+		public Func<string, bool> TryAddByGtin { get; set; }
+
+		private void ProcessScan() {
+			bool isMark = BarcodeService.CheckBarcode(barcodeText, baseParameters.ClothingMarkingType);
+			if(!isMark && TryAddByGtin == null)
+				return;
+			if(isMark && ActionBarcodes.TryGetValue(barcodeText, out var command)) {
+				LabelInfo = command.title;
+				command.action();
+				BarcodeText = String.Empty;
+				return;
+			}
+
+			var mark = barcodeRepository.GetBarcodeByString(barcodeText);
+			if(mark != null) {
+				LabelInfo = null;
+				Barcode = mark;
+				BarcodeText = String.Empty;
+				return;
+			}
+
+			Barcode = null;
+			if(TryAddByGtin?.Invoke(barcodeText) == true)
+				BarcodeText = String.Empty;
+			else
+				LabelInfo = "Метка не найдена";
 		}
 
 		private Barcode barcode;

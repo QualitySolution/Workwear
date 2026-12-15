@@ -173,7 +173,7 @@ namespace workwear.Journal.ViewModels.Company
 						() => heightAlias.Name,
 						() => barcodeAlias.Title))
 					.SelectList(list => list
-						.Select(() => expenseOperationAlias.Id).WithAlias(() => resultAlias.Id)
+						.SelectGroup(() => expenseOperationAlias.Id).WithAlias(() => resultAlias.Id)
 						.Select(() => nomenclatureAlias.Name).WithAlias(() => resultAlias.NomenclatureName)
 						.Select(() => nomenclatureUnitsAlias.Name).WithAlias(() => resultAlias.NomenclatureUnitsName)
 						.Select(() => sizeAlias.Name).WithAlias(() => resultAlias.WearSize)

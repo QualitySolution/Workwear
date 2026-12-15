@@ -26,12 +26,16 @@ namespace Workwear.Views.Stock {
 		{
 			yentryNumber.Binding
 				.AddBinding(Entity, e => e.Number, w => w.Text).InitializeFromSource();
+			yentryGTIN.Binding
+				.AddBinding(Entity, e => e.Gtin, w => w.Text).InitializeFromSource();
 			yentryAdditionalInfo.Binding
 				.AddBinding(Entity, e => e.AdditionalInfo, w => w.Text).InitializeFromSource();
 			yentryProtectionProperties.Binding
 				.AddBinding(Entity, e => e.ProtectionProperties, w => w.Text).InitializeFromSource();
 			yentryProtectionClass.Binding
 				.AddBinding(Entity, e => e.ProtectionСlass, w => w.Text).InitializeFromSource();
+			yspinbutton_life_days.Binding
+				.AddBinding(ViewModel, vm => vm.LifeDays, w => w.ValueAsInt).InitializeFromSource();
 			yspinbuttonWeight.Binding
 				.AddBinding(Entity, e => e.Weight, w => w.ValueAsInt).InitializeFromSource();
 			ylabelCatalogId.Binding

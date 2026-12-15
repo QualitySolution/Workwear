@@ -128,6 +128,9 @@ namespace Workwear.Domain.Operations {
 
 		#endregion
 
+		public virtual decimal CalculatePercentWear(DateTime atDate) =>
+			Nomenclature?.CalculateWearByServiceLife(OperationTime, atDate, WearPercent) ?? WearPercent;
+
 		#region Not Mapped Propertis
 		public virtual string Title => $"Операция выдачи выдачи вне нормы ({Type.GetEnumTitle()}) {WarehouseOperation.Nomenclature.Name} в количестве {WarehouseOperation.Amount}";
 		#endregion

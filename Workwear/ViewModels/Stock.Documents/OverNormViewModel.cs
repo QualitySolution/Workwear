@@ -31,6 +31,8 @@ using workwear.Journal.ViewModels.Company;
 using workwear.Journal.ViewModels.Stock;
 using Workwear.Journal.ViewModels.Stock;
 using Workwear.Repository.Stock;
+using Workwear.Models.Operations;
+using Workwear.Tools.Barcodes;
 using Workwear.Tools;
 using Workwear.Tools.Features;
 using Workwear.Tools.OverNorms;
@@ -48,6 +50,8 @@ namespace Workwear.ViewModels.Stock.Documents
 		private readonly IInteractiveService interactive;
 		private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 		private Warehouse lastWarehouse;
+		private readonly StockRepository stockRepository;
+		private readonly BarcodeService barcodeService;
 		
 		public EntityEntryViewModel<Warehouse> EntryWarehouseViewModel { get; }
 
@@ -66,6 +70,7 @@ namespace Workwear.ViewModels.Stock.Documents
 			INavigationManager navigation, IUserService userService,
 			IOverNormFactory overNormFactory,
 			StockRepository stockRepository,
+			BarcodeService barcodeService,
 			FeaturesService featuresService,
 			BaseParameters baseParameters,
 			ICurrentPermissionService permissionService,
@@ -77,6 +82,8 @@ namespace Workwear.ViewModels.Stock.Documents
 			logger.Info("Создание вьюмодели документа переквалификации норм");
 			
 			if (autofacScope == null) throw new ArgumentNullException(nameof(autofacScope));
+			this.stockRepository = stockRepository;
+			this.barcodeService = barcodeService;
 			this.overNormFactory = overNormFactory ?? throw new ArgumentNullException(nameof(overNormFactory));
 			this.featuresService = featuresService ?? throw new ArgumentNullException(nameof(featuresService));
 			this.interactive = interactive ?? throw new ArgumentNullException(nameof(interactive));
@@ -302,7 +309,6 @@ namespace Workwear.ViewModels.Stock.Documents
 					builder.RegisterInstance<Action<StockBalanceFilterViewModel>>(
 						filter => {
 							filter.ShowNegativeBalance = false;
-							filter.ShowOnlyWithBarcodeInStock = !OverNormModel.CanUseWithoutBarcodes;
 							filter.CanChooseAmount = OverNormModel.CanUseWithoutBarcodes;
 							filter.AddAmount = AddedAmount.One;
 							filter.Warehouse = Entity.Warehouse;
@@ -316,6 +322,16 @@ namespace Workwear.ViewModels.Stock.Documents
 		}
 		public void AddNomenclature(object sender, JournalSelectedEventArgs e) {
 			StockBalanceJournalNode node = e.GetSelectedObjects<StockBalanceJournalNode>().First();
+			if(node.BarcodeCount == 0 && !OverNormModel.CanUseWithoutBarcodes) {
+				interactive.ShowMessage(ImportanceLevel.Warning, "Нельзя выбрать позицию без штрихкода.");
+				return;
+			}
+			if(node.UseBarcode && node.BarcodeCount == 0) {
+				interactive.ShowMessage(ImportanceLevel.Warning,
+					"Эта номенклатура не может быть выдана без штрихкода. Сначала промаркируйте её с помощью документа «Маркировка».");
+				return;
+			}
+
 			StockPosition stockPosition = node.GetStockPosition(UoW);
 			IPage page = NavigationManager.FindPage((StockBalanceJournalViewModel)sender);
 			OverNormItem item = (OverNormItem)page.Tag;
@@ -337,7 +353,7 @@ namespace Workwear.ViewModels.Stock.Documents
 				barcodeJournal.ViewModel.SelectionMode = JournalSelectionMode.Multiple;
 				barcodeJournal.ViewModel.OnSelectResult += (s, args) => AddWithBarcode(s, args, item);
 			}
-			else if(OverNormModel.CanUseWithoutBarcodes) {
+			else {
 				var selectVM = sender as StockBalanceJournalViewModel;
 				var addedAmount = selectVM.Filter.AddAmount;
 				if(!ValidateSubstituteItemsType(item, stockPosition.Nomenclature))
@@ -439,8 +455,34 @@ namespace Workwear.ViewModels.Stock.Documents
 			//Здесь зануления других моделей обязательно чтобы их не создавал DI
 			NavigationManager.OpenViewModelTypedArgs<ClothingAddViewModel>(
 				this,
-				new[] { typeof(PostomatDocumentViewModel), typeof(OverNormViewModel), typeof(ReturnViewModel), typeof(WriteOffViewModel), typeof(WarehouseTransferViewModel) },
-				new object[] { null, this, null, null, null });
+				new[] { typeof(PostomatDocumentViewModel), typeof(OverNormViewModel), typeof(ReturnViewModel), typeof(WriteOffViewModel), typeof(WarehouseTransferViewModel), typeof(bool) },
+				new object[] { null, this, null, null, null, OverNormModel.CanUseWithoutBarcodes });
+		}
+
+		public IList<StockBalance> GetUnmarkedBalances(Nomenclature nomenclature) {
+			var unmarkedOperations = Entity.Items.Select(x => x.OverNormOperation)
+				.Where(x => x?.WarehouseOperation != null && !x.BarcodeOperations.Any())
+				.Select(x => x.WarehouseOperation).ToList();
+			var balances = stockRepository.StockBalances(Entity.Warehouse, new[] { nomenclature }, Entity.Date.Date,
+				unmarkedOperations, UoW);
+			return balances.Where(x => x.Amount > 0).Select(x => {
+				var position = x.StockPosition;
+				var marked = barcodeService.CountBarcodesOnWarehouse(UoW, position, Entity.Warehouse, Entity.Date);
+				var inDocument = unmarkedOperations.Where(o => position.Equals(o.StockPosition)).Sum(o => o.Amount);
+				return new StockBalance(position, x.Amount - marked - inDocument);
+			}).Where(x => x.Amount > 0).ToList();
+		}
+
+		public void AddUnmarked(OverNormItem item, StockBalance balance, int amount) {
+			var position = balance.Position;
+			if(!OverNormModel.CanUseWithoutBarcodes || position.Nomenclature.UseBarcode)
+				return;
+			var targetItem = item.OverNormOperation.WarehouseOperation == null ? item :
+				Entity.AddItem(new OverNormOperation { Employee = item.Employee });
+			var param = new OverNormParam(item.Employee, position.Nomenclature, amount, position.WearSize,
+				position.Height, wearPercent: position.WearPercent, owner: position.Owner);
+			OverNormModel.UseBarcodes = false;
+			AddOrUpdateItem(targetItem, param).MaxAmount = balance.Amount;
 		}
 
 		public string ValidateBarcodeForScan(Barcode barcode) {

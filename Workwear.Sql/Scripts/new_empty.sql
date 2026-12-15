@@ -488,6 +488,7 @@ CREATE TABLE IF NOT EXISTS `nomenclature` (
   `sex` ENUM('Women','Men', 'Universal') NOT NULL DEFAULT 'Universal',
   `comment` TEXT NULL DEFAULT NULL,
   `number` VARCHAR(20) NULL DEFAULT NULL,
+  `gtin` VARCHAR(14) NULL DEFAULT NULL,
   `additional_info` TEXT NULL DEFAULT NULL,
   `protection_properties` VARCHAR(120) NULL DEFAULT NULL,
   `protection_class` VARCHAR(16) NULL DEFAULT NULL,
@@ -500,6 +501,7 @@ CREATE TABLE IF NOT EXISTS `nomenclature` (
   `rent_cost_day` DECIMAL(7,2) UNSIGNED NULL DEFAULT NULL,
   `use_barcode` TINYINT(1) NOT NULL DEFAULT 0,
   `washable` BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'Можно отдать в стирку',
+  `life_days` INT NULL DEFAULT NULL COMMENT 'Срок эксплуатации в днях',
   PRIMARY KEY (`id`),
   INDEX `last_update` (`last_update` ASC),
   INDEX `fk_nomenclature_type_idx` (`type_id` ASC),
@@ -3136,7 +3138,7 @@ DELIMITER ;
 -- -----------------------------------------------------
 START TRANSACTION;
 INSERT INTO `base_parameters` (`name`, `str_value`) VALUES ('product_name', 'workwear');
-INSERT INTO `base_parameters` (`name`, `str_value`) VALUES ('version', '2.10.17');
+INSERT INTO `base_parameters` (`name`, `str_value`) VALUES ('version', '2.10.19');
 
 COMMIT;
 

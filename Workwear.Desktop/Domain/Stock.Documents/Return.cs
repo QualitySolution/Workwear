@@ -38,7 +38,7 @@ namespace Workwear.Domain.Stock.Documents
 			set { SetField (ref items, value, () => Items); }
 		}
 		#endregion
-		public virtual string Title => $"Возврат от работника №{DocNumberText} от {Date:d}";
+		public virtual string Title => $"Документ возврата №{DocNumberText} от {Date:d}";
 
 		#region IValidatableObject implementation
 		public virtual IEnumerable<ValidationResult> Validate (ValidationContext validationContext) {
@@ -128,63 +128,75 @@ namespace Workwear.Domain.Stock.Documents
 		}
 
 		#region Строки документа
-		public virtual ReturnItem AddItem(EmployeeIssueOperation issuedOperation, int count, ServiceClaim claim = null, IEnumerable<Barcode> barcodes = null) {
+		public virtual ReturnItem AddItem(EmployeeIssueOperation issuedOperation, int count, ServiceClaim claim = null) {
 			if(issuedOperation.Issued == 0)
 				throw new InvalidOperationException("Этот метод можно использовать только с операциями выдачи.");
 
-			var barcodeList = barcodes?.ToList();
-			if(barcodeList == null || !barcodeList.Any()) {
-				var existing = Items.FirstOrDefault(p =>
-					DomainHelper.EqualDomainObjects(p.IssuedEmployeeOnOperation, issuedOperation) && p.CanEditAmount);
-				if(existing != null) {
-					logger.Warn("Номенклатура из этой выдачи уже добавлена. Пропускаем...");
-					return existing;
-				}
-			}
-
-			var newItem = new ReturnItem(this, issuedOperation, count, claim, barcodeList);
-
-			Items.Add(newItem);
-			return newItem;
+			return FindUnmarkedItem(p => DomainHelper.EqualDomainObjects(p.IssuedEmployeeOnOperation, issuedOperation))
+				?? AddNewItem(new ReturnItem(this, issuedOperation, count, claim));
 		}
-		public virtual ReturnItem AddItem(DutyNormIssueOperation issuedOperation, int count, ServiceClaim claim = null, IEnumerable<Barcode> barcodes = null) {
+
+		public virtual ReturnItem AddItem(DutyNormIssueOperation issuedOperation, int count, ServiceClaim claim = null) {
 			if(issuedOperation.Issued == 0)
 				throw new InvalidOperationException("Этот метод можно использовать только с операциями выдачи.");
 
-			var barcodeList = barcodes?.ToList();
-			if(barcodeList == null || !barcodeList.Any()) {
-				var existing = Items.FirstOrDefault(p =>
-					DomainHelper.EqualDomainObjects(p.IssuedDutyNormOnOperation, issuedOperation) && p.CanEditAmount);
-				if(existing != null) {
-					logger.Warn("Номенклатура из этой выдачи уже добавлена. Пропускаем...");
-					return existing;
-				}
-			}
-			var newItem = new ReturnItem(this, issuedOperation, count, claim, barcodeList);
-
-			Items.Add(newItem);
-			return newItem;
+			return FindUnmarkedItem(p => DomainHelper.EqualDomainObjects(p.IssuedDutyNormOnOperation, issuedOperation))
+				?? AddNewItem(new ReturnItem(this, issuedOperation, count, claim));
 		}
 
-		public virtual ReturnItem AddItem(OverNormOperation issuedOperation, int count, ServiceClaim claim = null, IEnumerable<Barcode> barcodes = null) {
+		public virtual ReturnItem AddItem(OverNormOperation issuedOperation, int count, ServiceClaim claim = null) {
 			if(issuedOperation.WarehouseOperation?.ExpenseWarehouse == null)
 				throw new InvalidOperationException("Этот метод можно использовать только с операциями выдачи вне нормы.");
 
-			var barcodeList = barcodes?.ToList();
-			if(barcodeList == null || !barcodeList.Any()) {
-				var existing = Items.FirstOrDefault(p =>
-					DomainHelper.EqualDomainObjects(p.IssuedOverNormOperation, issuedOperation) && p.CanEditAmount);
-				if(existing != null) {
-					logger.Warn("Номенклатура из этой выдачи вне нормы уже добавлена. Пропускаем...");
-					return existing;
-				}
-			}
-
-			var newItem = new ReturnItem(this, issuedOperation, count, claim, barcodeList);
-
-			Items.Add(newItem);
-			return newItem;
+			return FindUnmarkedItem(
+				p => DomainHelper.EqualDomainObjects(p.IssuedOverNormOperation, issuedOperation),
+				"Номенклатура из этой выдачи вне нормы уже добавлена. Пропускаем...")
+				?? AddNewItem(new ReturnItem(this, issuedOperation, count, claim));
 		}
+
+		public virtual ReturnItem AddItem(EmployeeIssueOperation issuedOperation, Barcode barcode, ServiceClaim claim = null) {
+			if(issuedOperation.Issued == 0)
+				throw new InvalidOperationException("Этот метод можно использовать только с операциями выдачи.");
+
+			return AddMarkedItem(barcode, () => new ReturnItem(this, issuedOperation, 1, claim, new[] { barcode }));
+		}
+
+		public virtual ReturnItem AddItem(DutyNormIssueOperation issuedOperation, Barcode barcode, ServiceClaim claim = null) {
+			if(issuedOperation.Issued == 0)
+				throw new InvalidOperationException("Этот метод можно использовать только с операциями выдачи.");
+
+			return AddMarkedItem(barcode, () => new ReturnItem(this, issuedOperation, 1, claim, new[] { barcode }));
+		}
+
+		public virtual ReturnItem AddItem(OverNormOperation issuedOperation, Barcode barcode, ServiceClaim claim = null) {
+			if(issuedOperation.WarehouseOperation?.ExpenseWarehouse == null)
+				throw new InvalidOperationException("Этот метод можно использовать только с операциями выдачи вне нормы.");
+
+			return AddMarkedItem(barcode, () => new ReturnItem(this, issuedOperation, 1, claim, new[] { barcode }));
+		}
+
+		private ReturnItem FindUnmarkedItem(Func<ReturnItem, bool> isSameIssue,
+			string duplicateWarning = "Номенклатура из этой выдачи уже добавлена. Пропускаем...") {
+			var existing = Items.FirstOrDefault(p => isSameIssue(p) && p.CanEditAmount);
+			if(existing != null)
+				logger.Warn(duplicateWarning);
+			return existing;
+		}
+
+		private ReturnItem AddMarkedItem(Barcode barcode, Func<ReturnItem> createItem) {
+			if(barcode == null)
+				throw new ArgumentNullException(nameof(barcode));
+
+			return FindItemByBarcode(barcode) ?? AddNewItem(createItem());
+		}
+
+		private ReturnItem AddNewItem(ReturnItem item) {
+			Items.Add(item);
+			return item;
+		}
+
+		public virtual ReturnItem FindItemByBarcode(Barcode barcode) =>
+			Items.FirstOrDefault(item => item.Barcodes.Any(x => DomainHelper.EqualDomainObjects(x, barcode)));
 
 		public virtual void RemoveItem(ReturnItem item) {
 			Items.Remove (item);

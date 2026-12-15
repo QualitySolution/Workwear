@@ -9,10 +9,16 @@ service ProductsManager {
   rpc GetProduct (ProductRequest) returns (ProductResponse);
 }
 
-message ProductsRequest {}
+message ProductsRequest {
+	int32 page = 1;
+	int32 page_size = 2;
+	string search_query = 3;
+	bool count_only = 4;
+}
 
 message ProductsResponse{
 	repeated Product products = 1;
+	int32 total_count = 2;
 }
 
 message ProductRequest {

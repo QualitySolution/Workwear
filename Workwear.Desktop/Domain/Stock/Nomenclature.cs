@@ -64,6 +64,14 @@ namespace Workwear.Domain.Stock {
 			set => SetField(ref number, value?.Trim());
 		}
 
+		private string gtin;
+		[Display(Name = "Штрихкод товара (GTIN)")]
+		[StringLength(14)]
+		public virtual string Gtin {
+			get => gtin;
+			set => SetField(ref gtin, value?.Trim());
+		}
+
 		private string additionalInfo;
 		[Display(Name = "Модель, марка, артикул, класс защиты СИЗ, дерматологических СИЗ")]
 		public virtual string AdditionalInfo {
@@ -90,6 +98,14 @@ namespace Workwear.Domain.Stock {
 			get => weight;
 			set => SetField(ref weight, value);
 		}
+		private int? lifeDays;
+		[Display(Name = "Срок эксплуатации (дней)")]
+		[Range(1, int.MaxValue, ErrorMessage = "Некорректный срок эксплуатации.")]
+		public virtual int? LifeDays {
+			get => lifeDays;
+			set => SetField(ref lifeDays, value);
+		}
+
 		private string catalogId;
 		[Display(Name = "ID каталога")]
 		[StringLength(24, ErrorMessage = "Максимальная длинна идентификатора в каталоге - 24 символа.")]
@@ -188,6 +204,15 @@ namespace Workwear.Domain.Stock {
 		}
 		#endregion
 		#region Функции
+		public virtual decimal? CalculateWearByServiceLife(DateTime start, DateTime atDate, decimal initialWear) {
+			if(LifeDays.GetValueOrDefault() <= 0)
+				return null;
+			if(atDate.Date <= start.Date)
+				return initialWear;
+			
+			return Math.Round(initialWear + (decimal)(atDate.Date - start.Date).Days / LifeDays.Value, 2);
+		}
+
 		public virtual bool MatchingEmployeeSex(Sex employeeSex) {
 			if(Sex == ClothesSex.Universal)
 				return true;
@@ -205,6 +230,7 @@ namespace Workwear.Domain.Stock {
 			Name = nomenclature.Name;
 			Type = nomenclature.Type;
 			Number = nomenclature.Number;
+			Gtin = nomenclature.Gtin;
 			Sex = nomenclature.Sex;
 			Comment = nomenclature.Comment;
 			Archival = nomenclature.Archival;
@@ -214,6 +240,7 @@ namespace Workwear.Domain.Stock {
 			ProtectionProperties = nomenclature.ProtectionProperties;
 			ProtectionСlass = nomenclature.ProtectionСlass;
 			Weight = nomenclature.Weight;
+			LifeDays = nomenclature.LifeDays;
 
 			foreach(var pt in nomenclature.ProtectionTools) 
 				ProtectionTools.Add(pt);
