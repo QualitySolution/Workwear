@@ -105,18 +105,15 @@ namespace Workwear.ViewModels.ClothingService {
 					return BarcodeInfoViewModel.Barcode != null
 					       && string.IsNullOrEmpty(BarcodeInfoViewModel.LabelInfo)
 					       && !Items.OfType<AddMarkBarcodeNode>().Any(x => x.Barcode.Id == BarcodeInfoViewModel.Barcode.Id);
-				if(postomatDocVM != null)
+				if(postomatDocVM != null || (returnDocVM != null && ActiveClaim != null))
 					return ActiveClaim != null
-					       && !Claims.Any(c => DomainHelper.EqualDomainObjects(c, ActiveClaim))
-					       && !InDocClaims.Any(c => DomainHelper.EqualDomainObjects(c, ActiveClaim));
-				if(returnDocVM != null) {
-					if(ActiveClaim != null)
-						return !Claims.Any(c => DomainHelper.EqualDomainObjects(c, ActiveClaim))
-						       && !InDocClaims.Any(c => DomainHelper.EqualDomainObjects(c, ActiveClaim));
+					       && !Items.OfType<AddMarkServiceClaimNode>().Any(x => DomainHelper.EqualDomainObjects(x.Claim, ActiveClaim))
+					       && !InDocClaims.Any(c => DomainHelper.EqualDomainObjects(c, ActiveClaim))
+					       && returnDocVM?.Entity.FindItemByBarcode(ActiveClaim.Barcode) == null;
+				if(returnDocVM != null)
 					return BarcodeInfoViewModel.Barcode != null
 					       && string.IsNullOrEmpty(BarcodeInfoViewModel.LabelInfo)
 					       && !Items.OfType<AddMarkBarcodeNode>().Any(x => x.Barcode.Id == BarcodeInfoViewModel.Barcode.Id);
-				}
 				if(writeoffDocVM != null)
 					return BarcodeInfoViewModel.Barcode != null
 					       && string.IsNullOrEmpty(BarcodeInfoViewModel.LabelInfo)
@@ -207,11 +204,11 @@ namespace Workwear.ViewModels.ClothingService {
 			if(postomatDocVM != null || returnDocVM != null) {
 				ActiveClaim = barcodeRepository.GetActiveServiceClaimFor(barcode);
 				if(ActiveClaim != null) {
-					if(!Claims.Contains(ActiveClaim) && InDocClaims.Any(c => DomainHelper.EqualDomainObjects(c, ActiveClaim)))
-						BarcodeInfoViewModel.LabelInfo = $"Спецодежда уже добавлена.";
-					else if(AutoAdd) {
+					var canAdd = CanAdd;
+					BarcodeInfoViewModel.LabelInfo = canAdd ? null : "Спецодежда уже добавлена.";
+					if(canAdd && AutoAdd)
 						Items.Add(new AddMarkServiceClaimNode(ActiveClaim));
-					}
+					OnPropertyChanged(nameof(CanAdd));
 					return;
 				}
 
@@ -283,6 +280,9 @@ namespace Workwear.ViewModels.ClothingService {
 		}
 
 		public void AddClaim() {
+			if(returnDocVM != null && !CanAdd)
+				return;
+
 			if(pendingGtin != null) {
 				Items.Add(pendingGtin);
 				pendingGtin = null;
@@ -295,8 +295,8 @@ namespace Workwear.ViewModels.ClothingService {
 				return;
 			}
 			if(returnDocVM != null && ActiveClaim == null) {
-				if(BarcodeInfoViewModel.Barcode != null)
-					Items.Add(new AddMarkBarcodeNode(BarcodeInfoViewModel.Barcode, BarcodeInfoViewModel.Employee));
+				Items.Add(new AddMarkBarcodeNode(BarcodeInfoViewModel.Barcode, BarcodeInfoViewModel.Employee));
+				OnPropertyChanged(nameof(CanAdd));
 				return;
 			}
 			if(writeoffDocVM != null) {
@@ -310,6 +310,7 @@ namespace Workwear.ViewModels.ClothingService {
 				return;
 			}
 			Items.Add(new AddMarkServiceClaimNode(ActiveClaim));
+			OnPropertyChanged(nameof(CanAdd));
 		}
 
 		private Dictionary<string, (string, Action)> SetActionBarcodes() {
