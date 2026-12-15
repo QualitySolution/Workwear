@@ -285,9 +285,13 @@ namespace Workwear.ViewModels.Stock.Documents
         }
 
         #region Items
+        #region Добавление со склада
         public void AddFromStock() {
-            var selectJournal = 
-                NavigationManager.OpenViewModel<StockBalanceJournalViewModel>(this, OpenPageOptions.AsSlave,
+            NavigationManager.OpenViewModel<StockBalanceJournalViewModel>(this, OpenPageOptions.AsSlave,
+                    configureViewModel: journal => {
+                        journal.SelectionMode = JournalSelectionMode.Multiple;
+                        journal.OnSelectResult += SelectFromStock_OnSelectResult;
+                    },
 	                addingRegistrations: builder => {
 		                builder.RegisterInstance<Action<StockBalanceFilterViewModel>>(
 			                filter => {
@@ -297,17 +301,15 @@ namespace Workwear.ViewModels.Stock.Documents
 				                }
 			                });
 	                });
-            
-            selectJournal.ViewModel.SelectionMode = JournalSelectionMode.Multiple;
-            selectJournal.ViewModel.OnSelectResult += SelectFromStock_OnSelectResult;
         }
         private void SelectFromStock_OnSelectResult(object sender, JournalSelectedEventArgs e) {
 	        var selectVM = sender as StockBalanceJournalViewModel;
 	        var addedAmount = selectVM.Filter.AddAmount;
 	        var warehouse = selectVM.Filter.Warehouse;
+	        var date = selectVM.Filter.Date;
 	        foreach (var node in e.GetSelectedObjects<StockBalanceJournalNode>()) {
 		        var count = addedAmount == AddedAmount.One ? 1 : (addedAmount == AddedAmount.Zero ? 0 : node.Amount);
-		        AddFromStockPosition(node.GetStockPosition(UoW), warehouse, count);
+		        AddFromStockPosition(node.GetStockPosition(UoW), warehouse, date, node.Amount, count);
 	        }
 	        CalculateTotal();
         }
@@ -316,60 +318,60 @@ namespace Workwear.ViewModels.Stock.Documents
         /// Добавление позиции склада в списание. Если для этой позиции на складе есть промаркированные штрихкодом
         /// единицы - открывает диалог выбора конкретных меток
         /// </summary>
-        private void AddFromStockPosition(StockPosition stockPosition, Warehouse warehouse, int count) {
-	        var markedCount = count > 0 ? barcodeService.CountBarcodesOnWarehouse(UoW, stockPosition, warehouse) : 0;
-	        if(markedCount <= 0) {
+        private void AddFromStockPosition(StockPosition stockPosition, Warehouse warehouse, DateTime date, int balance, int count) {
+	        if(count <= 0) {
 		        Entity.AddItem(stockPosition, warehouse, count);
 		        return;
 	        }
 
-	        var barcodeJournal = NavigationManager.OpenViewModel<BarcodeJournalViewModel>(
-		        this,
-		        OpenPageOptions.AsSlave,
-		        addingRegistrations: builder => {
-			        builder.RegisterInstance<Action<BarcodeJournalFilterViewModel>>(filter => {
-				        filter.CanUseFilter = false;
-				        filter.Warehouse = warehouse;
-				        filter.StockPosition = stockPosition;
-			        });
-		        });
-	        barcodeJournal.Tag = new StockBarcodeAddContext(stockPosition, warehouse, count);
-	        barcodeJournal.ViewModel.SelectionMode = JournalSelectionMode.Multiple;
-	        barcodeJournal.ViewModel.OnSelectResult += AddSelectedStockBarcodes;
-        }
+	        if(SwitchToBarcodeSelector(tag => tag is StockBarcodeAddContext existing
+		        && date.Date == existing.Date && DomainHelper.EqualDomainObjects(warehouse, existing.Warehouse)
+		        && stockPosition.Equals(existing.StockPosition)))
+		        return;
 
-        private void AddSelectedStockBarcodes(object sender, JournalSelectedEventArgs e) {
-	        var page = NavigationManager.FindPage((BarcodeJournalViewModel)sender);
-	        var context = (StockBarcodeAddContext)page.Tag;
-	        var barcodes = GetSelectedBarcodes(e);
+	        var barcodeIds = barcodeService.GetBarcodeIdsOnWarehouse(UoW, stockPosition, warehouse, date);
+	        if(barcodeIds.Count == 0) {
+		        Entity.AddItem(stockPosition, warehouse, count);
+		        return;
+	        }
 
-	        foreach(var barcode in barcodes)
-		        Entity.AddItem(context.StockPosition, context.Warehouse, 1, barcodes: new[] { barcode });
+	        var unmarked = ConfirmUnmarkedAmount(stockPosition.Nomenclature.Name, balance, barcodeIds.Count, count);
+	        if(unmarked > 0)
+		        Entity.AddItem(stockPosition, warehouse, unmarked);
+	        if(unmarked == count)
+		        return;
 
-	        var remainder = context.Count - barcodes.Count;
-	        if(remainder > 0)
-		        Entity.AddItem(context.StockPosition, context.Warehouse, remainder);
-
-	        CalculateTotal();
+	        var remainingIds = GetSelectableBarcodeIds(barcodeIds);
+	        if(remainingIds.Length == 0) {
+		        //пока чтобы не наворачивать логику фильтрации в исходном журнале числящегося
+		        interactive.ShowMessage(ImportanceLevel.Info, "Все доступные метки этой складской позиции уже добавлены в документ.");
+		        return;
+	        }
+	        AddOrSelectBarcodes(new StockBarcodeAddContext(stockPosition, warehouse, date.Date), count - unmarked, remainingIds,
+		        barcode => Entity.AddItem(stockPosition, warehouse, 1, new[] { barcode }));
         }
 
         private class StockBarcodeAddContext {
-	        public StockBarcodeAddContext(StockPosition stockPosition, Warehouse warehouse, int count) {
+	        public StockBarcodeAddContext(StockPosition stockPosition, Warehouse warehouse, DateTime date) {
 		        StockPosition = stockPosition;
 		        Warehouse = warehouse;
-		        Count = count;
+		        Date = date;
 	        }
 	        public StockPosition StockPosition { get; }
 	        public Warehouse Warehouse { get; }
-	        public int Count { get; }
+	        public DateTime Date { get; }
         }
 
+        #endregion
+
+        #region Добавление из выдач
+
         public void AddFromEmployee() {
-            var selectJournal = 
-                NavigationManager.OpenViewModel<EmployeeBalanceJournalViewModel, EmployeeCard>(
+            NavigationManager.OpenViewModel<EmployeeBalanceJournalViewModel, EmployeeCard>(
                     this,
                     Employee,
                     OpenPageOptions.AsSlave,
+                    configureViewModel: journal => journal.OnSelectResult += SelectFromEmployee_Selected,
                     addingRegistrations: builder => { builder.RegisterInstance<Action<EmployeeBalanceFilterViewModel>>(
 	                    filter => {
 		                    filter.DateSensitive = false;
@@ -380,7 +382,6 @@ namespace Workwear.ViewModels.Stock.Documents
 		                    filter.CanChooseAmount = true;
 	                    });
                     });
-            selectJournal.ViewModel.OnSelectResult += SelectFromEmployee_Selected;
         }
         private void SelectFromEmployee_Selected(object sender, JournalSelectedEventArgs e)
         {
@@ -389,7 +390,7 @@ namespace Workwear.ViewModels.Stock.Documents
             var balance = e.GetSelectedObjects<EmployeeBalanceJournalNode>().ToDictionary(k => k.Id, v => v.Balance);
 
             foreach (var operation in operations)
-	            AddEmployeeOperation(operation, addedAmount == AddedAmount.One ? 1 : (addedAmount == AddedAmount.Zero ? 0 : balance[operation.Id]));
+	            AddEmployeeOperation(operation, balance[operation.Id], addedAmount == AddedAmount.One ? 1 : (addedAmount == AddedAmount.Zero ? 0 : balance[operation.Id]));
 
             CalculateTotal();
         }
@@ -406,32 +407,15 @@ namespace Workwear.ViewModels.Stock.Documents
 		        .Fetch(SelectMode.Fetch, x => x.Height)
 		        .List();
 	        foreach(var operation in operations)
-		        AddEmployeeOperation(operation, writtenOffOperation[operation.Id]);
+		        AddEmployeeOperation(operation, writtenOffOperation[operation.Id], writtenOffOperation[operation.Id]);
 	        CalculateTotal();
         }
 
-        private void AddEmployeeOperation(EmployeeIssueOperation operation, int amount) {
-	        if(amount <= 0) {
-		        Entity.AddItem(operation, amount);
-		        return;
-	        }
-	        var availableBarcodeIds = barcodeOperationRepository.GetAvailableBarcodeIdsForReturn(operation, UoW);
-	        if(!availableBarcodeIds.Any()) {
-		        Entity.AddItem(operation, amount);
-		        return;
-	        }
-	        if(amount < availableBarcodeIds.Count) {
-		        //Не ясно какие именно коды списывать - даём выбрать вручную
-		        OpenBarcodeSelector(operation, availableBarcodeIds, AddSelectedEmployeeBarcodes);
-		        return;
-	        }
-	        //Промаркировано все, либо промаркировано меньше чем запрошено - каждый код своей строкой, остаток (если есть) отдельной строкой без штрихкода.
-	        var barcodes = barcodeOperationRepository.GetBarcodes(availableBarcodeIds, UoW);
-	        foreach(var barcode in barcodes)
-		        Entity.AddItem(operation, 1, barcodes: new[] { barcode });
-	        var free = amount - barcodes.Count;
-	        if(free > 0)
-		        Entity.AddItem(operation, free);
+        private void AddEmployeeOperation(EmployeeIssueOperation operation, int balance, int amount) {
+	        var barcodeIds = amount > 0 ? barcodeOperationRepository.GetAvailableBarcodeIdsForReturn(operation, UoW) : Array.Empty<int>();
+	        AddIssuedItems(operation, $"{operation.Employee?.ShortName}, {operation.Nomenclature?.Name ?? operation.ProtectionTools?.Name}",
+		        balance, amount, barcodeIds,
+		        count => Entity.AddItem(operation, count), barcode => Entity.AddItem(operation, 1, new[] { barcode }));
         }
 
         public void AddFromDutyNorm() 
@@ -439,6 +423,7 @@ namespace Workwear.ViewModels.Stock.Documents
 	        var selectJournal = NavigationManager.OpenViewModel<DutyNormBalanceJournalViewModel>(
 		        this,
 		        OpenPageOptions.AsSlave,
+		        configureViewModel: journal => journal.OnSelectResult += SelectFromDutyNorm_Selected,
 		        addingRegistrations: builder => {
 			        builder.RegisterInstance<Action<DutyNormBalanceFilterViewModel>>(
 				        filter => {
@@ -448,7 +433,6 @@ namespace Workwear.ViewModels.Stock.Documents
 					        filter.Date = Entity.Date;
 				        });
 		        });
-	        selectJournal.ViewModel.OnSelectResult += SelectFromDutyNorm_Selected;
         }
 
         private void SelectFromDutyNorm_Selected(object sender, JournalSelectedEventArgs e)
@@ -461,68 +445,95 @@ namespace Workwear.ViewModels.Stock.Documents
         }
 
         private void AddDutyNormOperation(DutyNormIssueOperation operation, int amount) {
-	        if(amount <= 0) {
-		        Entity.AddItem(operation, amount);
+	        var barcodeIds = amount > 0 ? barcodeOperationRepository.GetAvailableBarcodeIdsForReturn(operation, UoW) : Array.Empty<int>();
+	        AddIssuedItems(operation, $"{operation.DutyNorm?.Name}, {operation.Nomenclature?.Name ?? operation.ProtectionTools?.Name}",
+		        amount, amount, barcodeIds,
+		        count => Entity.AddItem(operation, count), barcode => Entity.AddItem(operation, 1, new[] { barcode }));
+        }
+
+        private void AddIssuedItems(IDomainObject operation, string title, int balance, int count, IList<int> barcodeIds,
+	        Action<int> addUnmarked, Action<Barcode> addMarked) {
+	        if(barcodeIds.Count == 0) {
+		        addUnmarked(count);
 		        return;
 	        }
-	        var availableBarcodeIds = barcodeOperationRepository.GetAvailableBarcodeIdsForReturn(operation, UoW);
-	        if(!availableBarcodeIds.Any()) {
-		        Entity.AddItem(operation, amount);
+
+	        if(SwitchToBarcodeSelector(tag => tag is IDomainObject issued && DomainHelper.EqualDomainObjects(operation, issued)))
+		        return;
+
+	        var unmarked = ConfirmUnmarkedAmount(title, balance, barcodeIds.Count, count);
+	        if(unmarked > 0)
+		        addUnmarked(unmarked);
+	        if(unmarked == count)
+		        return;
+
+	        var remainingIds = GetSelectableBarcodeIds(barcodeIds);
+	        if(remainingIds.Length == 0) {
+		        interactive.ShowMessage(ImportanceLevel.Info, "Все доступные метки этой выдачи уже добавлены в документ.");
 		        return;
 	        }
-	        if(amount < availableBarcodeIds.Count) {
-		        OpenBarcodeSelector(operation, availableBarcodeIds, AddSelectedDutyNormBarcodes);
+	        AddOrSelectBarcodes(operation, count - unmarked, remainingIds, addMarked);
+        }
+
+        #endregion
+
+        #region Подбор штрихкодов и немаркированный остаток
+
+        private int ConfirmUnmarkedAmount(string title, int balance, int marked, int count) {
+	        var unmarked = Math.Min(count, balance - marked);
+	        return unmarked > 0 && interactive.Question(
+		        $"{title}\nДобавить в списание вещи без штрихкодов ({unmarked} ед.) отдельной строкой?") ? unmarked : 0;
+        }
+
+        private bool SwitchToBarcodeSelector(Func<object, bool> isSameSource) {
+	        var existing = NavigationManager.FindPage(this).SlavePages.OfType<IPage<BarcodeJournalViewModel>>()
+		        .FirstOrDefault(page => isSameSource(page.Tag));
+	        if(existing == null)
+		        return false;
+
+	        NavigationManager.SwitchOn(existing);
+	        return true;
+        }
+
+        private int[] GetSelectableBarcodeIds(IEnumerable<int> barcodeIds) =>
+	        barcodeIds.Except(Entity.Items.SelectMany(item => item.Barcodes)
+		        .Where(barcode => barcode != null).Select(barcode => barcode.Id)).ToArray();
+
+        private void AddOrSelectBarcodes(object context, int count, IList<int> barcodeIds,
+	        Action<Barcode> addMarked) {
+	        if(barcodeIds.Count == 1) {
+		        var barcode = UoW.GetById<Barcode>(barcodeIds[0]);
+		        if(barcode != null)
+			        addMarked(barcode);
 		        return;
 	        }
-	        var barcodes = barcodeOperationRepository.GetBarcodes(availableBarcodeIds, UoW);
-	        foreach(var barcode in barcodes)
-		        Entity.AddItem(operation, 1, barcodes: new[] { barcode });
-	        var free = amount - barcodes.Count;
-	        if(free > 0)
-		        Entity.AddItem(operation, free);
+
+	        var page = NavigationManager.OpenViewModel<BarcodeJournalViewModel>(
+		        this, OpenPageOptions.AsSlaveIgnoreHash,
+		        configureViewModel: journal => {
+			        journal.SelectionMode = count == 1 ? JournalSelectionMode.Single : JournalSelectionMode.Multiple;
+			        journal.TableSelectionMode = journal.SelectionMode;
+			        journal.OnSelectResult += (sender, e) => {
+				        var selectedIds = e.GetSelectedObjects<BarcodeJournalNode>().Select(node => node.Id);
+				        var barcodes = barcodeOperationRepository.GetBarcodes(GetSelectableBarcodeIds(selectedIds), UoW);
+				        if(barcodes.Count > count) {
+					        interactive.ShowMessage(ImportanceLevel.Warning, $"Для этой позиции можно списать не более {count} штрихкодов.");
+					        return;
+				        }
+				        foreach(var barcode in barcodes)
+					        addMarked(barcode);
+				        CalculateTotal();
+			        };
+		        },
+		        addingRegistrations: builder => builder.RegisterInstance<Action<BarcodeJournalFilterViewModel>>(filter => {
+			        filter.CanUseFilter = false;
+			        filter.AllowedBarcodeIds = barcodeIds;
+		        }));
+	        if(page != null)
+		        page.Tag = context;
         }
 
-        private void OpenBarcodeSelector<T>(T operation, IList<int> availableBarcodeIds, EventHandler<JournalSelectedEventArgs> selectHandler) {
-	        var barcodeJournal = NavigationManager.OpenViewModel<BarcodeJournalViewModel>(
-		        this,
-		        OpenPageOptions.AsSlave,
-		        addingRegistrations: builder => {
-			        builder.RegisterInstance<Action<BarcodeJournalFilterViewModel>>(filter => {
-				        filter.CanUseFilter = false;
-				        filter.AllowedBarcodeIds = availableBarcodeIds;
-			        });
-		        });
-	        barcodeJournal.Tag = operation;
-	        barcodeJournal.ViewModel.SelectionMode = JournalSelectionMode.Multiple;
-	        barcodeJournal.ViewModel.OnSelectResult += selectHandler;
-        }
-
-        private void AddSelectedEmployeeBarcodes(object sender, JournalSelectedEventArgs e) {
-	        var page = NavigationManager.FindPage((BarcodeJournalViewModel)sender);
-	        var operation = (EmployeeIssueOperation)page.Tag;
-	        var barcodes = GetSelectedBarcodes(e);
-
-	        foreach(var barcode in barcodes)
-		        Entity.AddItem(operation, 1, barcodes: new[] { barcode });
-	        CalculateTotal();
-        }
-
-        private void AddSelectedDutyNormBarcodes(object sender, JournalSelectedEventArgs e) {
-	        var page = NavigationManager.FindPage((BarcodeJournalViewModel)sender);
-	        var operation = (DutyNormIssueOperation)page.Tag;
-	        var barcodes = GetSelectedBarcodes(e);
-
-	        foreach(var barcode in barcodes)
-		        Entity.AddItem(operation, 1, barcodes: new[] { barcode });
-	        CalculateTotal();
-        }
-
-        private IList<Barcode> GetSelectedBarcodes(JournalSelectedEventArgs e) {
-	        var barcodeIds = e.GetSelectedObjects<BarcodeJournalNode>()
-		        .Select(x => x.Id)
-		        .ToArray();
-	        return barcodeOperationRepository.GetBarcodes(barcodeIds, UoW);
-        }
+        #endregion
 
         #region Сканирование штрихкода
 

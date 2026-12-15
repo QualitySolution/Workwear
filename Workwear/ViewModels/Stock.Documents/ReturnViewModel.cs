@@ -496,6 +496,12 @@ namespace Workwear.ViewModels.Stock.Documents {
 				interactiveService.ShowMessage(ImportanceLevel.Info, "Все доступные метки этой выдачи уже добавлены в документ.");
 				return;
 			}
+			if(selectableBarcodeIds.Length == 1) {
+				var barcode = UoW.GetById<Barcode>(selectableBarcodeIds[0]);
+				if(barcode != null)
+					addMarked(barcode);
+				return;
+			}
 
 			var barcodeJournal = NavigationManager.OpenViewModel<BarcodeJournalViewModel>(
 				this, OpenPageOptions.AsSlaveIgnoreHash,
