@@ -43,6 +43,7 @@ namespace Workwear.Test.Sql.ScriptsTests
 					// "empty_2.7.sql",
 					"empty_2.8.sql",
 					"empty_2.9.1.sql",
+					"empty_2.10.sql",
 				}.Select(fileName => Path.Combine(dumpsPath, fileName)).Where(File.Exists);
 
 				foreach (var sqlFile in sqlFiles) {
