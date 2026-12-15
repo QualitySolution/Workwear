@@ -211,15 +211,14 @@ namespace Workwear.ViewModels.Stock.Documents {
 
 		public void AddFromDutyNorm() {
 			var selectJournal =
-				NavigationManager.OpenViewModel<DutyNormBalanceJournalViewModel, DutyNorm>(
+				NavigationManager.OpenViewModel<DutyNormBalanceJournalViewModel>(
 					this,
-					DutyNorm,
 					OpenPageOptions.AsSlave,
-					addingRegistrations: builder => {
+					addingRegistrations: builder => { builder.RegisterInstance<Action<DutyNormBalanceFilterViewModel>>(
 						builder.RegisterInstance<Action<DutyNormBalanceFilterViewModel>>(
 							filter => {
 								filter.DateSensitive = false;
-								filter.SubdivisionSensitive =  DutyNorm == null;
+								filter.DutyNorm = DutyNorm;
 								filter.DutyNormSensitive = DutyNorm == null;
 								filter.Date = Entity.Date;
 							});

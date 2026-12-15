@@ -14,7 +14,8 @@ namespace Workwear.Journal.Filter.ViewModels.Regulations {
 			JournalViewModelBase journalViewModel,
 			INavigationManager navigation, 
 			ILifetimeScope autofacScope,
-			IUnitOfWorkFactory unitOfWorkFactory=null
+			IUnitOfWorkFactory unitOfWorkFactory = null,
+			Action<DutyNormBalanceFilterViewModel> setFilterParameters = null
 			) : base(journalViewModel, unitOfWorkFactory)
 		{
 			CanNotify = false;
@@ -23,7 +24,7 @@ namespace Workwear.Journal.Filter.ViewModels.Regulations {
 			DutyNormEntry = builder.ForProperty(x => x.DutyNorm).MakeByType().Finish();
 			SubdivisionEntry = builder.ForProperty(x => x.Subdivision).MakeByType().Finish();
 			Date = DateTime.Today;
-			DutyNorm = dutyNorm;
+			setFilterParameters?.Invoke(this);
 			CanNotify = true;
 
 		}
