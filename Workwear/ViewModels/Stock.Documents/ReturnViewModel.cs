@@ -56,7 +56,6 @@ namespace Workwear.ViewModels.Stock.Documents {
 			IUserService userService,
 			EmployeeIssueModel issueModel, 
 			StockRepository stockRepository,
-			StockBalanceModel stockBalanceModel,
 			IInteractiveService interactiveService,
 			DutyNormRepository dutyNormRepository,
 			OverNormOperationRepository overNormOperationRepository,
@@ -74,7 +73,6 @@ namespace Workwear.ViewModels.Stock.Documents {
 		{
 			this.userService = userService ?? throw new ArgumentNullException(nameof(userService));
 			this.issueModel = issueModel ?? throw new ArgumentNullException(nameof(issueModel));
-			this.stockBalanceModel = stockBalanceModel ?? throw new ArgumentNullException(nameof(stockBalanceModel));
 			this.interactiveService = interactiveService;
 			this.dutyNormRepository=dutyNormRepository ?? throw new ArgumentNullException(nameof(dutyNormRepository));
 			this.overNormOperationRepository = overNormOperationRepository ?? throw new ArgumentNullException(nameof(overNormOperationRepository));
@@ -116,25 +114,6 @@ namespace Workwear.ViewModels.Stock.Documents {
 		public virtual UserBase DocCreatedbyUser => Entity.CreatedbyUser;
 		public virtual string DocComment { get => Entity.Comment; set => Entity.Comment = value;}
 		public virtual IObservableList<ReturnItem> Items => Entity.Items;
-		public virtual EmployeeCard EmployeeCard {
-			set {
-				if(value == null || value.Id == 0 || DomainHelper.EqualDomainObjects(EmployeeCard, value))
-					return;
-				UoW.GetById<EmployeeCard>(value.Id);
-				issueModel.PreloadEmployeeInfo(value.Id);
-				issueModel.PreloadWearItems(value.Id);
-				issueModel.FillWearInStockInfo(new[] { value }, stockBalanceModel);
-				issueModel.FillWearReceivedInfo(new[] { value });
-				foreach(var item in Items) {
-					item.EmployeeCard = value;
-				}
-			}
-			get {
-				foreach(var item in Items)
-					return item.EmployeeCard;
-				return null;
-			}
-		}
 		#endregion
 
 		#region Свойства ViewModel
@@ -143,7 +122,6 @@ namespace Workwear.ViewModels.Stock.Documents {
 		public readonly EntityEntryViewModel<Warehouse> WarehouseEntryViewModel;
 		private readonly IUserService userService;
 		private readonly EmployeeIssueModel issueModel;
-		private readonly StockBalanceModel stockBalanceModel;
 		private readonly IInteractiveService interactiveService;
 		private readonly DutyNormRepository dutyNormRepository;
 		private readonly OverNormOperationRepository overNormOperationRepository;
@@ -168,6 +146,7 @@ namespace Workwear.ViewModels.Stock.Documents {
 			get => total;
 			set => SetField(ref total, value);
 		}
+		public EmployeeCard EmployeeCard { get; }
 		public DutyNorm DutyNorm { get; }
 		public ServiceClaim ServiceClaim { get; }
 
@@ -216,7 +195,6 @@ namespace Workwear.ViewModels.Stock.Documents {
 						filter => {
 							filter.DateSensitive = false;
 							filter.CheckShowWriteoffVisible = false;
-							filter.SubdivisionSensitive = true;
 							filter.EmployeeSensitive = true;
 							filter.Date = Entity.Date;
 							filter.CanChooseAmount = false;
