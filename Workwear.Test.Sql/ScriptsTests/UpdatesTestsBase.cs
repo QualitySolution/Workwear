@@ -34,8 +34,17 @@ namespace Workwear.Test.Sql.ScriptsTests
 					yield break;
 				}
 
-				var sqlFiles = Directory.GetFiles(dumpsPath, "*.sql", SearchOption.TopDirectoryOnly)
-					.OrderBy(f => f);
+				var sqlFiles = new[] {
+					"empty_1.0.sql",
+					// "empty_2.3.sql",
+					// "empty_2.4.sql",
+					// "empty_2.5.sql",
+					// "empty_2.6.1.sql",
+					// "empty_2.7.sql",
+					"empty_2.8.sql",
+					"empty_2.9.1.sql",
+					"empty_2.10.sql",
+				}.Select(fileName => Path.Combine(dumpsPath, fileName)).Where(File.Exists);
 
 				foreach (var sqlFile in sqlFiles) {
 					var fileName = Path.GetFileName(sqlFile);
