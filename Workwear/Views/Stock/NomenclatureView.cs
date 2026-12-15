@@ -34,6 +34,8 @@ namespace Workwear.Views.Stock {
 				.AddBinding(Entity, e => e.ProtectionProperties, w => w.Text).InitializeFromSource();
 			yentryProtectionClass.Binding
 				.AddBinding(Entity, e => e.ProtectionСlass, w => w.Text).InitializeFromSource();
+			yspinbutton_life_days.Binding
+				.AddBinding(ViewModel, vm => vm.LifeDays, w => w.ValueAsInt).InitializeFromSource();
 			yspinbuttonWeight.Binding
 				.AddBinding(Entity, e => e.Weight, w => w.ValueAsInt).InitializeFromSource();
 			ylabelCatalogId.Binding

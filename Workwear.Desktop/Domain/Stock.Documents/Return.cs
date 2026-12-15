@@ -38,7 +38,7 @@ namespace Workwear.Domain.Stock.Documents
 			set { SetField (ref items, value, () => Items); }
 		}
 		#endregion
-		public virtual string Title => $"Возврат от работника №{DocNumberText} от {Date:d}";
+		public virtual string Title => $"Документ возврата №{DocNumberText} от {Date:d}";
 
 		#region IValidatableObject implementation
 		public virtual IEnumerable<ValidationResult> Validate (ValidationContext validationContext) {

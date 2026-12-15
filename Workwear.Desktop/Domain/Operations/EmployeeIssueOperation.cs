@@ -231,8 +231,17 @@ namespace Workwear.Domain.Operations
 		}
 		#endregion
 		#region Методы
-		public virtual decimal CalculatePercentWear(DateTime atDate) => 
-			CalculatePercentWear(atDate, StartOfUse, ExpiryByNorm, WearPercent);
+		public virtual decimal CalculatePercentWear(DateTime atDate) {
+			var start = (StartOfUse ?? OperationTime).Date;
+			if(ExpiryByNorm.HasValue) {
+				if(atDate.Date <= start || ExpiryByNorm.Value <= start)
+					return WearPercent;
+
+				return CalculatePercentWear(atDate.Date, start, ExpiryByNorm, WearPercent);
+			}
+
+			return Nomenclature?.CalculateWearByServiceLife(start, atDate, WearPercent) ?? WearPercent;
+		}
 
 		public virtual decimal CalculateDepreciationCost(DateTime atDate) => 
 			CalculateDepreciationCost(atDate, StartOfUse, ExpiryByNorm, WarehouseOperation?.Cost ?? 0m);

@@ -634,7 +634,7 @@
             <child>
               <widget class="Gtk.Table" id="table2">
                 <property name="MemberName" />
-                <property name="NRows">17</property>
+                <property name="NRows">18</property>
                 <property name="NColumns">2</property>
                 <property name="RowSpacing">6</property>
                 <property name="ColumnSpacing">6</property>
@@ -662,8 +662,8 @@
                     <property name="Yalign">0</property>
                   </widget>
                   <packing>
-                    <property name="TopAttach">14</property>
-                    <property name="BottomAttach">15</property>
+                    <property name="TopAttach">15</property>
+                    <property name="BottomAttach">16</property>
                     <property name="LeftAttach">1</property>
                     <property name="RightAttach">2</property>
                     <property name="AutoSize">True</property>
@@ -692,8 +692,8 @@
                     </child>
                   </widget>
                   <packing>
-                    <property name="TopAttach">16</property>
-                    <property name="BottomAttach">17</property>
+                    <property name="TopAttach">17</property>
+                    <property name="BottomAttach">18</property>
                     <property name="LeftAttach">1</property>
                     <property name="RightAttach">2</property>
                     <property name="AutoSize">False</property>
@@ -707,6 +707,27 @@
                   </packing>
                 </child>
                 <child>
+                  <widget class="Gtk.Label" id="label_life_days">
+                    <property name="MemberName" />
+                    <property name="Tooltip" translatable="yes">Используется, когда явно не задан срок по норме.</property>
+                    <property name="Xalign">1</property>
+                    <property name="LabelProp" translatable="yes">Срок эксплуатации:</property>
+                  </widget>
+                  <packing>
+                    <property name="TopAttach">7</property>
+                    <property name="BottomAttach">8</property>
+                    <property name="AutoSize">True</property>
+                    <property name="XOptions">Fill</property>
+                    <property name="YOptions">Fill</property>
+                    <property name="XExpand">False</property>
+                    <property name="XFill">True</property>
+                    <property name="XShrink">False</property>
+                    <property name="YExpand">False</property>
+                    <property name="YFill">True</property>
+                    <property name="YShrink">False</property>
+                  </packing>
+                </child>
+                <child>
                   <widget class="Gtk.Label" id="label1">
                     <property name="MemberName" />
                     <property name="Xalign">1</property>
@@ -714,8 +735,8 @@
                     <property name="LabelProp" translatable="yes">Комментарий:</property>
                   </widget>
                   <packing>
-                    <property name="TopAttach">16</property>
-                    <property name="BottomAttach">17</property>
+                    <property name="TopAttach">17</property>
+                    <property name="BottomAttach">18</property>
                     <property name="AutoSize">True</property>
                     <property name="XOptions">Fill</property>
                     <property name="YOptions">Fill</property>
@@ -796,8 +817,8 @@
                     <property name="LabelProp" translatable="yes">Стоимость продажи:</property>
                   </widget>
                   <packing>
-                    <property name="TopAttach">10</property>
-                    <property name="BottomAttach">11</property>
+                    <property name="TopAttach">11</property>
+                    <property name="BottomAttach">12</property>
                     <property name="AutoSize">True</property>
                     <property name="XOptions">Fill</property>
                     <property name="YOptions">Fill</property>
@@ -816,8 +837,8 @@
                     <property name="LabelProp" translatable="yes">Стоимость аренды за день:</property>
                   </widget>
                   <packing>
-                    <property name="TopAttach">11</property>
-                    <property name="BottomAttach">12</property>
+                    <property name="TopAttach">12</property>
+                    <property name="BottomAttach">13</property>
                     <property name="AutoSize">True</property>
                     <property name="XOptions">Fill</property>
                     <property name="YOptions">Fill</property>
@@ -836,8 +857,8 @@
                     <property name="LabelProp" translatable="yes">Вес:</property>
                   </widget>
                   <packing>
-                    <property name="TopAttach">9</property>
-                    <property name="BottomAttach">10</property>
+                    <property name="TopAttach">10</property>
+                    <property name="BottomAttach">11</property>
                     <property name="AutoSize">True</property>
                     <property name="XOptions">Fill</property>
                     <property name="YOptions">Fill</property>
@@ -882,8 +903,8 @@
                     <property name="UseUnderline">True</property>
                   </widget>
                   <packing>
-                    <property name="TopAttach">13</property>
-                    <property name="BottomAttach">14</property>
+                    <property name="TopAttach">14</property>
+                    <property name="BottomAttach">15</property>
                     <property name="LeftAttach">1</property>
                     <property name="RightAttach">2</property>
                     <property name="AutoSize">True</property>
@@ -909,8 +930,8 @@
                     <property name="DefaultFirst">False</property>
                   </widget>
                   <packing>
-                    <property name="TopAttach">12</property>
-                    <property name="BottomAttach">13</property>
+                    <property name="TopAttach">13</property>
+                    <property name="BottomAttach">14</property>
                     <property name="LeftAttach">1</property>
                     <property name="RightAttach">2</property>
                     <property name="AutoSize">True</property>
@@ -955,8 +976,8 @@
                     <property name="InvisibleChar">•</property>
                   </widget>
                   <packing>
-                    <property name="TopAttach">7</property>
-                    <property name="BottomAttach">8</property>
+                    <property name="TopAttach">8</property>
+                    <property name="BottomAttach">9</property>
                     <property name="LeftAttach">1</property>
                     <property name="RightAttach">2</property>
                     <property name="AutoSize">True</property>
@@ -976,8 +997,8 @@
                     <property name="Events">ButtonPressMask</property>
                   </widget>
                   <packing>
-                    <property name="TopAttach">8</property>
-                    <property name="BottomAttach">9</property>
+                    <property name="TopAttach">9</property>
+                    <property name="BottomAttach">10</property>
                     <property name="LeftAttach">1</property>
                     <property name="RightAttach">2</property>
                     <property name="AutoSize">True</property>
@@ -1106,6 +1127,56 @@
                   </packing>
                 </child>
                 <child>
+                  <widget class="Gamma.GtkWidgets.yHBox" id="yhbox_life_days">
+                    <property name="MemberName" />
+                    <property name="Spacing">6</property>
+                    <child>
+                      <widget class="Gamma.GtkWidgets.ySpinButton" id="yspinbutton_life_days">
+                        <property name="MemberName" />
+                        <property name="CanFocus">True</property>
+                        <property name="Upper">99999999</property>
+                        <property name="PageIncrement">10</property>
+                        <property name="StepIncrement">1</property>
+                        <property name="ClimbRate">1</property>
+                        <property name="Numeric">True</property>
+                        <property name="ValueAsDecimal">0</property>
+                        <property name="ValueAsInt">0</property>
+                      </widget>
+                      <packing>
+                        <property name="Position">0</property>
+                        <property name="AutoSize">False</property>
+                      </packing>
+                    </child>
+                    <child>
+                      <widget class="Gamma.GtkWidgets.yLabel" id="ylabel_2_life_days">
+                        <property name="MemberName" />
+                        <property name="LabelProp" translatable="yes">дней</property>
+                      </widget>
+                      <packing>
+                        <property name="Position">1</property>
+                        <property name="AutoSize">True</property>
+                        <property name="Expand">False</property>
+                        <property name="Fill">False</property>
+                      </packing>
+                    </child>
+                  </widget>
+                  <packing>
+                    <property name="TopAttach">7</property>
+                    <property name="BottomAttach">8</property>
+                    <property name="LeftAttach">1</property>
+                    <property name="RightAttach">2</property>
+                    <property name="AutoSize">True</property>
+                    <property name="XOptions">Fill</property>
+                    <property name="YOptions">Fill</property>
+                    <property name="XExpand">False</property>
+                    <property name="XFill">True</property>
+                    <property name="XShrink">False</property>
+                    <property name="YExpand">False</property>
+                    <property name="YFill">True</property>
+                    <property name="YShrink">False</property>
+                  </packing>
+                </child>
+                <child>
                   <widget class="Gamma.GtkWidgets.yHBox" id="yhbox1">
                     <property name="MemberName" />
                     <property name="Spacing">6</property>
@@ -1138,8 +1209,8 @@
                     </child>
                   </widget>
                   <packing>
-                    <property name="TopAttach">15</property>
-                    <property name="BottomAttach">16</property>
+                    <property name="TopAttach">16</property>
+                    <property name="BottomAttach">17</property>
                     <property name="LeftAttach">1</property>
                     <property name="RightAttach">2</property>
                     <property name="AutoSize">True</property>
@@ -1189,8 +1260,8 @@
                     </child>
                   </widget>
                   <packing>
-                    <property name="TopAttach">10</property>
-                    <property name="BottomAttach">11</property>
+                    <property name="TopAttach">11</property>
+                    <property name="BottomAttach">12</property>
                     <property name="LeftAttach">1</property>
                     <property name="RightAttach">2</property>
                     <property name="AutoSize">True</property>
@@ -1240,8 +1311,8 @@
                     </child>
                   </widget>
                   <packing>
-                    <property name="TopAttach">11</property>
-                    <property name="BottomAttach">12</property>
+                    <property name="TopAttach">12</property>
+                    <property name="BottomAttach">13</property>
                     <property name="LeftAttach">1</property>
                     <property name="RightAttach">2</property>
                     <property name="AutoSize">True</property>
@@ -1290,8 +1361,8 @@
                     </child>
                   </widget>
                   <packing>
-                    <property name="TopAttach">9</property>
-                    <property name="BottomAttach">10</property>
+                    <property name="TopAttach">10</property>
+                    <property name="BottomAttach">11</property>
                     <property name="LeftAttach">1</property>
                     <property name="RightAttach">2</property>
                     <property name="AutoSize">True</property>
@@ -1312,8 +1383,8 @@
                     <property name="LabelProp" translatable="yes">Средняя оценка:</property>
                   </widget>
                   <packing>
-                    <property name="TopAttach">15</property>
-                    <property name="BottomAttach">16</property>
+                    <property name="TopAttach">16</property>
+                    <property name="BottomAttach">17</property>
                     <property name="AutoSize">True</property>
                     <property name="XOptions">Fill</property>
                     <property name="YOptions">Fill</property>
@@ -1357,8 +1428,8 @@
                     <property name="Justify">Right</property>
                   </widget>
                   <packing>
-                    <property name="TopAttach">8</property>
-                    <property name="BottomAttach">9</property>
+                    <property name="TopAttach">9</property>
+                    <property name="BottomAttach">10</property>
                     <property name="AutoSize">True</property>
                     <property name="XOptions">Fill</property>
                     <property name="YOptions">Fill</property>
@@ -1378,8 +1449,8 @@
                     <property name="LabelProp" translatable="yes">Пол спецодежды:</property>
                   </widget>
                   <packing>
-                    <property name="TopAttach">12</property>
-                    <property name="BottomAttach">13</property>
+                    <property name="TopAttach">13</property>
+                    <property name="BottomAttach">14</property>
                     <property name="AutoSize">True</property>
                     <property name="XOptions">Fill</property>
                     <property name="YOptions">Fill</property>
@@ -1400,8 +1471,8 @@
                     <property name="Justify">Right</property>
                   </widget>
                   <packing>
-                    <property name="TopAttach">7</property>
-                    <property name="BottomAttach">8</property>
+                    <property name="TopAttach">8</property>
+                    <property name="BottomAttach">9</property>
                     <property name="AutoSize">True</property>
                     <property name="XOptions">Fill</property>
                     <property name="YOptions">Fill</property>
