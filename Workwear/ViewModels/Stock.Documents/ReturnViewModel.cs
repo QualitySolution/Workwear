@@ -231,10 +231,10 @@ namespace Workwear.ViewModels.Stock.Documents {
 		}
 
 		public void AddFromOverNorm() {
-			var selectJournal = NavigationManager.OpenViewModel<OverNormIssuedJournalViewModel>(
+			var selectJournal = NavigationManager.OpenViewModel<OverNormIssuedJournalViewModel, EmployeeCard>(
 				this,
+				EmployeeCard,
 				OpenPageOptions.AsSlave);
-			selectJournal.ViewModel.Employee = EmployeeCard;
 			selectJournal.ViewModel.OnSelectResult += (sender, e) => AddFromOverNormNodes(
 				e.GetSelectedObjects<OverNormIssuedJournalNode>());
 		}
