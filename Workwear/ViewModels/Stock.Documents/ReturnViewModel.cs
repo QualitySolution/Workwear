@@ -28,7 +28,6 @@ using Workwear.Domain.Operations;
 using Workwear.Domain.Regulations;
 using Workwear.Domain.Stock;
 using Workwear.Domain.Stock.Documents;
-using Workwear.Domain.Users;
 using Workwear.ViewModels.ClothingService;
 using Workwear.ViewModels.Postomats;
 using workwear.Journal.Filter.ViewModels.Company;
@@ -48,6 +47,8 @@ using Workwear.Tools.Features;
 
 namespace Workwear.ViewModels.Stock.Documents {
 	public class ReturnViewModel  : PermittingEntityDialogViewModelBase<Return>, IDialogDocumentation {
+		#region Конструктор
+
 		public ReturnViewModel(
 			IEntityUoWBuilder uowBuilder,
 			IUnitOfWorkFactory unitOfWorkFactory,
@@ -56,7 +57,6 @@ namespace Workwear.ViewModels.Stock.Documents {
 			IUserService userService,
 			EmployeeIssueModel issueModel, 
 			StockRepository stockRepository,
-			StockBalanceModel stockBalanceModel,
 			IInteractiveService interactiveService,
 			DutyNormRepository dutyNormRepository,
 			OverNormOperationRepository overNormOperationRepository,
@@ -74,7 +74,6 @@ namespace Workwear.ViewModels.Stock.Documents {
 		{
 			this.userService = userService ?? throw new ArgumentNullException(nameof(userService));
 			this.issueModel = issueModel ?? throw new ArgumentNullException(nameof(issueModel));
-			this.stockBalanceModel = stockBalanceModel ?? throw new ArgumentNullException(nameof(stockBalanceModel));
 			this.interactiveService = interactiveService;
 			this.dutyNormRepository=dutyNormRepository ?? throw new ArgumentNullException(nameof(dutyNormRepository));
 			this.overNormOperationRepository = overNormOperationRepository ?? throw new ArgumentNullException(nameof(overNormOperationRepository));
@@ -107,6 +106,8 @@ namespace Workwear.ViewModels.Stock.Documents {
 			CalculateTotal();
 		}
 
+		#endregion
+
 		#region IDialogDocumentation
 		public string DocumentationUrl => DocHelper.GetDocUrl("stock-documents.html#employee-return");
 		public string ButtonTooltip => DocHelper.GetEntityDocTooltip(Entity.GetType());
@@ -116,25 +117,6 @@ namespace Workwear.ViewModels.Stock.Documents {
 		public virtual UserBase DocCreatedbyUser => Entity.CreatedbyUser;
 		public virtual string DocComment { get => Entity.Comment; set => Entity.Comment = value;}
 		public virtual IObservableList<ReturnItem> Items => Entity.Items;
-		public virtual EmployeeCard EmployeeCard {
-			set {
-				if(value == null || value.Id == 0 || DomainHelper.EqualDomainObjects(EmployeeCard, value))
-					return;
-				UoW.GetById<EmployeeCard>(value.Id);
-				issueModel.PreloadEmployeeInfo(value.Id);
-				issueModel.PreloadWearItems(value.Id);
-				issueModel.FillWearInStockInfo(new[] { value }, stockBalanceModel);
-				issueModel.FillWearReceivedInfo(new[] { value });
-				foreach(var item in Items) {
-					item.EmployeeCard = value;
-				}
-			}
-			get {
-				foreach(var item in Items)
-					return item.EmployeeCard;
-				return null;
-			}
-		}
 		#endregion
 
 		#region Свойства ViewModel
@@ -143,7 +125,6 @@ namespace Workwear.ViewModels.Stock.Documents {
 		public readonly EntityEntryViewModel<Warehouse> WarehouseEntryViewModel;
 		private readonly IUserService userService;
 		private readonly EmployeeIssueModel issueModel;
-		private readonly StockBalanceModel stockBalanceModel;
 		private readonly IInteractiveService interactiveService;
 		private readonly DutyNormRepository dutyNormRepository;
 		private readonly OverNormOperationRepository overNormOperationRepository;
@@ -168,8 +149,8 @@ namespace Workwear.ViewModels.Stock.Documents {
 			get => total;
 			set => SetField(ref total, value);
 		}
+		public EmployeeCard EmployeeCard { get; }
 		public DutyNorm DutyNorm { get; }
-		public ServiceClaim ServiceClaim { get; }
 
 		#endregion 
 		
@@ -204,76 +185,54 @@ namespace Workwear.ViewModels.Stock.Documents {
 		}
 		#endregion
 
-		#region Методы
+		#region Журналы и диалог сканирования
 
 		public void AddFromEmployee() {
-			var selectJournal =
-				NavigationManager.OpenViewModel<EmployeeBalanceJournalViewModel, EmployeeCard>(
-					this,
-					EmployeeCard,
-					OpenPageOptions.AsSlave,
-					addingRegistrations: builder => { builder.RegisterInstance<Action<EmployeeBalanceFilterViewModel>>(
-						filter => {
-							filter.DateSensitive = false;
-							filter.CheckShowWriteoffVisible = false;
-							filter.SubdivisionSensitive = true;
-							filter.EmployeeSensitive = true;
-							filter.Date = Entity.Date;
-							filter.CanChooseAmount = false;
-						});
-					});
-			selectJournal.ViewModel.OnSelectResult += (sender, e) => AddFromDictionary(
-				e.GetSelectedObjects<EmployeeBalanceJournalNode>().ToDictionary(
-					k => k.Id,
-					v => ((EmployeeBalanceJournalViewModel)sender).Filter.AddAmount == AddedAmount.One ? 1 :
-						((EmployeeBalanceJournalViewModel)sender).Filter.AddAmount == AddedAmount.Zero ? 0 :
-						v.Balance)
-			);
+			NavigationManager.OpenViewModel<EmployeeBalanceJournalViewModel, EmployeeCard>(
+				this,
+				EmployeeCard,
+				OpenPageOptions.AsSlave,
+				configureViewModel: journal => journal.OnSelectResult += (sender, e) => AddFromDictionary(
+					e.GetSelectedObjects<EmployeeBalanceJournalNode>().ToDictionary(node => node.Id, node => node.Balance)),
+				addingRegistrations: builder => builder.RegisterInstance<Action<EmployeeBalanceFilterViewModel>>(filter => {
+					filter.DateSensitive = false;
+					filter.CheckShowWriteoffVisible = false;
+					filter.EmployeeSensitive = true;
+					filter.Date = Entity.Date;
+					filter.CanChooseAmount = false;
+				}));
 		}
 
 		public void AddFromDutyNorm() {
-			var selectJournal =
-				NavigationManager.OpenViewModel<DutyNormBalanceJournalViewModel, DutyNorm>(
-					this,
-					DutyNorm,
-					OpenPageOptions.AsSlave,
-					addingRegistrations: builder => {
-						builder.RegisterInstance<Action<DutyNormBalanceFilterViewModel>>(
-							filter => {
-								filter.DateSensitive = false;
-								filter.SubdivisionSensitive =  DutyNorm == null;
-								filter.DutyNormSensitive = DutyNorm == null;
-								filter.Date = Entity.Date;
-							});
-					}
-				);
-			selectJournal.ViewModel.OnSelectResult += (sender, e) => AddFromDictionaryDutyNorm(
-				e.GetSelectedObjects<DutyNormBalanceJournalNode>().ToDictionary(
-					k => k.Id,
-					v => v.Balance));
+			NavigationManager.OpenViewModel<DutyNormBalanceJournalViewModel>(
+				this, OpenPageOptions.AsSlave,
+				configureViewModel: journal => journal.OnSelectResult += (sender, e) => AddFromDictionaryDutyNorm(
+					e.GetSelectedObjects<DutyNormBalanceJournalNode>().ToDictionary(node => node.Id, node => node.Balance)),
+				addingRegistrations: builder => builder.RegisterInstance<Action<DutyNormBalanceFilterViewModel>>(filter => {
+					filter.DateSensitive = false;
+					filter.DutyNorm = DutyNorm;
+					filter.DutyNormSensitive = DutyNorm == null;
+					filter.Date = Entity.Date;
+				}));
 		}
 
 		public void AddFromOverNorm() {
-			var selectJournal = NavigationManager.OpenViewModel<OverNormIssuedJournalViewModel>(
-				this,
-				OpenPageOptions.AsSlave);
-			selectJournal.ViewModel.Employee = EmployeeCard;
-			selectJournal.ViewModel.OnSelectResult += (sender, e) => AddFromOverNormNodes(
-				e.GetSelectedObjects<OverNormIssuedJournalNode>());
+			NavigationManager.OpenViewModel<OverNormIssuedJournalViewModel, EmployeeCard>(
+				this, EmployeeCard, OpenPageOptions.AsSlave,
+				configureViewModel: journal => journal.OnSelectResult += (sender, e) => AddFromOverNormNodes(
+					e.GetSelectedObjects<OverNormIssuedJournalNode>()));
 		}
 
 		public void AddFromClaim() {
-			var selectJournal =
-				NavigationManager.OpenViewModel<ClaimsJournalViewModel, ServiceClaim>(
-					this,
-					ServiceClaim,
-					OpenPageOptions.AsSlave
-				);
-			selectJournal.ViewModel.Filter.ShowClosed = false;
-			selectJournal.ViewModel.Filter.SensitiveShowClosed = false;
-			selectJournal.ViewModel.SelectionMode = JournalSelectionMode.Multiple;
-			selectJournal.ViewModel.OnSelectResult += (sender, e) => AddFromClaimNodes(
-				e.GetSelectedObjects<ClaimsJournalNode>().Select(x => x.Id));
+			NavigationManager.OpenViewModel<ClaimsJournalViewModel>(
+				this, OpenPageOptions.AsSlave,
+				configureViewModel: journal => {
+					journal.Filter.ShowClosed = false;
+					journal.Filter.SensitiveShowClosed = false;
+					journal.SelectionMode = JournalSelectionMode.Multiple;
+					journal.OnSelectResult += (sender, e) => AddFromClaimNodes(
+						e.GetSelectedObjects<ClaimsJournalNode>().Select(node => node.Id));
+				});
 		}
 
 		public void AddFromClaimNodes(IEnumerable<int> claimIds) =>
@@ -287,6 +246,10 @@ namespace Workwear.ViewModels.Stock.Documents {
 				new object[] { null, null, this, null, null });
 		}
 
+		#endregion
+
+		#region Обработка сканирования
+
 		public void AddItems(IEnumerable<ServiceClaim> claims) =>
 			AddClaims(LoadClaims(claims.Select(c => c.Id)));
 
@@ -294,6 +257,8 @@ namespace Workwear.ViewModels.Stock.Documents {
 			if(barcode == null)
 				return null;
 			barcode = UoW.GetById<Barcode>(barcode.Id);
+			if(Entity.FindItemByBarcode(barcode) != null)
+				return $"{barcode.Title}: метка уже добавлена в этот документ.";
 			var lastOperation = barcodeRepository.GetLastOperationAt(barcode, Entity.Date);
 			if(lastOperation?.CurrentEmployee == null && lastOperation?.CurrentDutyNorm == null)
 				return $"{barcode.Title} на {Entity.Date:d} не числится ни за сотрудником, ни за дежурной нормой.";
@@ -307,15 +272,15 @@ namespace Workwear.ViewModels.Stock.Documents {
 			if(lastOperation?.CurrentEmployee != null && lastOperation.EmployeeIssueOperation != null)
 				AddOrExtendItem(barcode,
 					i => i.ReturnFrom == ReturnFrom.Employee && DomainHelper.EqualDomainObjects(i.IssuedEmployeeOnOperation, lastOperation.EmployeeIssueOperation),
-					() => Entity.AddItem(lastOperation.EmployeeIssueOperation, 1, barcodes: new[] { barcode }));
+					() => Entity.AddItem(lastOperation.EmployeeIssueOperation, barcode));
 			else if(lastOperation?.CurrentEmployee != null && lastOperation.OverNormOperation != null)
 				AddOrExtendItem(barcode,
 					i => i.ReturnFrom == ReturnFrom.OverNorm && DomainHelper.EqualDomainObjects(i.IssuedOverNormOperation, lastOperation.OverNormOperation),
-					() => Entity.AddItem(lastOperation.OverNormOperation, 1, barcodes: new[] { barcode }));
+					() => Entity.AddItem(lastOperation.OverNormOperation, barcode));
 			else if(lastOperation?.CurrentDutyNorm != null)
 				AddOrExtendItem(barcode,
 					i => i.ReturnFrom == ReturnFrom.DutyNorm && DomainHelper.EqualDomainObjects(i.IssuedDutyNormOnOperation, lastOperation.DutyNormIssueOperation),
-					() => Entity.AddItem(lastOperation.DutyNormIssueOperation, 1, barcodes: new[] { barcode }));
+					() => Entity.AddItem(lastOperation.DutyNormIssueOperation, barcode));
 			else {
 				interactiveService.ShowMessage(ImportanceLevel.Warning, $"{barcode.Title}: ни к чему не привязан.");
 				return;
@@ -336,6 +301,10 @@ namespace Workwear.ViewModels.Stock.Documents {
 			interactiveService.ShowMessage(ImportanceLevel.Warning,
 				$"{barcode.Title}: по этой выдаче в документе уже есть выдача без штрихкода, добавить со штрихкодом нельзя. ");
 		}
+
+		#endregion
+
+		#region Заявки на обслуживание
 
 		private IList<ServiceClaim> LoadClaims(IEnumerable<int> claimIds) {
 			Barcode barcodeAlias = null;
@@ -363,16 +332,20 @@ namespace Workwear.ViewModels.Stock.Documents {
 
 			var notAddedClaims = new List<int>();
 			foreach(var claim in claims) {
+				if(Entity.FindItemByBarcode(claim.Barcode) != null) {
+					interactiveService.ShowMessage(ImportanceLevel.Info, $"{claim.Barcode.Title}: метка уже добавлена в этот документ.");
+					continue;
+				}
 				if(overNormOperations.TryGetValue(claim.Id, out var overNormOperation)) {
-					Entity.AddItem(overNormOperation, 1, ConfirmCloseClaim(claim) ? claim : null, new[] { claim.Barcode });
+					Entity.AddItem(overNormOperation, claim.Barcode, ConfirmCloseClaim(claim) ? claim : null);
 					continue;
 				}
 				if(employeeOperations.TryGetValue(claim.Id, out var employeeOperation)) {
-					Entity.AddItem(employeeOperation, 1, ConfirmCloseClaim(claim) ? claim : null, new[] { claim.Barcode });
+					Entity.AddItem(employeeOperation, claim.Barcode, ConfirmCloseClaim(claim) ? claim : null);
 					continue;
 				}
 				if(dutyNormOperations.TryGetValue(claim.Id, out var dutyNormOperation)) {
-					Entity.AddItem(dutyNormOperation, 1, ConfirmCloseClaim(claim) ? claim : null, new[] { claim.Barcode });
+					Entity.AddItem(dutyNormOperation, claim.Barcode, ConfirmCloseClaim(claim) ? claim : null);
 					continue;
 				}
 
@@ -414,6 +387,10 @@ namespace Workwear.ViewModels.Stock.Documents {
 			CalculateTotal();
 		}
 
+		#endregion
+
+		#region Добавление из выдач
+
 		/// <param name="returningOperation">Dictionary(operationId,amount)</param>
 		public void AddFromDictionary(Dictionary<int, int> returningOperation) {
 			var operations = UoW.Session.QueryOver<EmployeeIssueOperation>()
@@ -449,7 +426,7 @@ namespace Workwear.ViewModels.Stock.Documents {
 		public void AddFromOverNormDictionary(Dictionary<int, int> returningOperation) {
 			var operations = overNormOperationRepository.GetIssuedOperations(returningOperation.Keys, UoW);
 			foreach(var operation in operations) {
-				Entity.AddItem(operation, returningOperation[operation.Id]);
+				AddOverNormOperation(operation, returningOperation[operation.Id]);
 			}
 			CalculateTotal();
 		}
@@ -457,22 +434,7 @@ namespace Workwear.ViewModels.Stock.Documents {
 		private void AddFromOverNormNodes(IList<OverNormIssuedJournalNode> nodes) {
 			foreach(var node in nodes) {
 				var operation = overNormOperationRepository.GetIssuedOperation(node.Id, UoW);
-				var availableBarcodeIds = barcodeOperationRepository.GetAvailableBarcodeIdsForReturn(operation, UoW);
-				if(!availableBarcodeIds.Any()) {
-					Entity.AddItem(operation, node.Amount);
-					continue;
-				}
-				if(node.Amount < availableBarcodeIds.Count) {
-					OpenBarcodeSelector(operation, availableBarcodeIds, AddSelectedOverNormBarcodes);
-					continue;
-				}
-
-				var barcodes = barcodeOperationRepository.GetBarcodes(availableBarcodeIds, UoW);
-				foreach(var barcode in barcodes)
-					Entity.AddItem(operation, 1, barcodes: new[] { barcode });
-				var remainder = node.Amount - barcodes.Count;
-				if(remainder > 0)
-					Entity.AddItem(operation, remainder);
+				AddOverNormOperation(operation, node.Amount);
 			}
 			CalculateTotal();
 		}
@@ -482,22 +444,9 @@ namespace Workwear.ViewModels.Stock.Documents {
 				Entity.AddItem(operation, amount);
 				return;
 			}
-			var availableBarcodeIds = barcodeOperationRepository.GetAvailableBarcodeIdsForReturn(operation, UoW);
-			if(!availableBarcodeIds.Any()) {
-				Entity.AddItem(operation, amount);
-				return;
-			}
-			if(amount < availableBarcodeIds.Count) {
-				OpenBarcodeSelector(operation, availableBarcodeIds, AddSelectedEmployeeBarcodes);
-				return;
-			}
-
-			var barcodes = barcodeOperationRepository.GetBarcodes(availableBarcodeIds, UoW);
-			foreach(var barcode in barcodes)
-				Entity.AddItem(operation, 1, barcodes: new[] { barcode });
-			var free = amount - barcodes.Count;
-			if(free > 0)
-				Entity.AddItem(operation, free);
+			AddIssuedItems(operation, $"{operation.Employee?.ShortName}, {operation.Nomenclature?.Name ?? operation.ProtectionTools?.Name}", amount,
+				barcodeOperationRepository.GetAvailableBarcodeIdsForReturn(operation, UoW),
+				count => Entity.AddItem(operation, count), barcode => Entity.AddItem(operation, barcode));
 		}
 
 		private void AddDutyNormOperation(DutyNormIssueOperation operation, int amount) {
@@ -505,75 +454,71 @@ namespace Workwear.ViewModels.Stock.Documents {
 				Entity.AddItem(operation, amount);
 				return;
 			}
-			var availableBarcodeIds = barcodeOperationRepository.GetAvailableBarcodeIdsForReturn(operation, UoW);
-			if(!availableBarcodeIds.Any()) {
+			AddIssuedItems(operation, $"{operation.DutyNorm?.Name}, {operation.Nomenclature?.Name ?? operation.ProtectionTools?.Name}", amount,
+				barcodeOperationRepository.GetAvailableBarcodeIdsForReturn(operation, UoW),
+				count => Entity.AddItem(operation, count), barcode => Entity.AddItem(operation, barcode));
+		}
+
+		private void AddOverNormOperation(OverNormOperation operation, int amount) {
+			if(amount <= 0) {
 				Entity.AddItem(operation, amount);
 				return;
 			}
-			if(amount < availableBarcodeIds.Count) {
-				OpenBarcodeSelector(operation, availableBarcodeIds, AddSelectedDutyNormBarcodes);
+			AddIssuedItems(operation, $"{operation.Employee?.ShortName}, {operation.Nomenclature?.Name}", amount,
+				barcodeOperationRepository.GetAvailableBarcodeIdsForReturn(operation, UoW),
+				count => Entity.AddItem(operation, count), barcode => Entity.AddItem(operation, barcode));
+		}
+
+		private void AddIssuedItems(IDomainObject operation, string issueTitle, int amount, IList<int> availableBarcodeIds,
+			Action<int> addUnmarked, Action<Barcode> addMarked) {
+			if(availableBarcodeIds.Count == 0) {
+				addUnmarked(amount);
 				return;
 			}
 
-			var barcodes = barcodeOperationRepository.GetBarcodes(availableBarcodeIds, UoW);
-			foreach(var barcode in barcodes)
-				Entity.AddItem(operation, 1, barcodes: new[] { barcode });
-			var free = amount - barcodes.Count;
-			if(free > 0)
-				Entity.AddItem(operation, free);
-		}
+			var existingJournal = NavigationManager.FindPage(this).SlavePages.OfType<IPage<BarcodeJournalViewModel>>()
+				.FirstOrDefault(page => DomainHelper.EqualDomainObjects(operation, page.Tag));
+			if(existingJournal != null) {
+				NavigationManager.SwitchOn(existingJournal);
+				return;
+			}
 
-		private void OpenBarcodeSelector<T>(T operation, IList<int> availableBarcodeIds, EventHandler<JournalSelectedEventArgs> selectHandler) {
+			var unmarkedAmount = amount - availableBarcodeIds.Count;
+			if(unmarkedAmount > 0 && interactiveService.Question(
+				$"{issueTitle}\nДобавить в возврат вещи без штрихкодов ({unmarkedAmount} ед.) отдельной строкой?"))
+				addUnmarked(unmarkedAmount);
+
+			var addedBarcodeIds = Items.SelectMany(item => item.Barcodes)
+				.Where(barcode => barcode != null)
+				.Select(barcode => barcode.Id);
+			var selectableBarcodeIds = availableBarcodeIds.Except(addedBarcodeIds).ToArray();
+			if(selectableBarcodeIds.Length == 0) {
+				interactiveService.ShowMessage(ImportanceLevel.Info, "Все доступные метки этой выдачи уже добавлены в документ.");
+				return;
+			}
+
 			var barcodeJournal = NavigationManager.OpenViewModel<BarcodeJournalViewModel>(
-				this,
-				OpenPageOptions.AsSlave,
-				addingRegistrations: builder => {
-					builder.RegisterInstance<Action<BarcodeJournalFilterViewModel>>(filter => {
-						filter.CanUseFilter = false;
-						filter.AllowedBarcodeIds = availableBarcodeIds;
-					});
-				});
-			barcodeJournal.Tag = operation;
-			barcodeJournal.ViewModel.SelectionMode = JournalSelectionMode.Multiple;
-			barcodeJournal.ViewModel.OnSelectResult += selectHandler;
+				this, OpenPageOptions.AsSlaveIgnoreHash,
+				configureViewModel: journal => {
+					journal.SelectionMode = JournalSelectionMode.Multiple;
+					journal.OnSelectResult += (sender, e) => {
+						var barcodeIds = e.GetSelectedObjects<BarcodeJournalNode>().Select(node => node.Id);
+						foreach(var barcode in barcodeOperationRepository.GetBarcodes(barcodeIds, UoW))
+							addMarked(barcode);
+						CalculateTotal();
+					};
+				},
+				addingRegistrations: builder => builder.RegisterInstance<Action<BarcodeJournalFilterViewModel>>(filter => {
+					filter.CanUseFilter = false;
+					filter.AllowedBarcodeIds = selectableBarcodeIds;
+				}));
+			if(barcodeJournal != null)
+				barcodeJournal.Tag = operation;
 		}
 
-		private void AddSelectedEmployeeBarcodes(object sender, JournalSelectedEventArgs e) {
-			var page = NavigationManager.FindPage((BarcodeJournalViewModel)sender);
-			var operation = (EmployeeIssueOperation)page.Tag;
-			var barcodes = GetSelectedBarcodes(e);
+		#endregion
 
-			foreach(var barcode in barcodes)
-				Entity.AddItem(operation, 1, barcodes: new[] { barcode });
-			CalculateTotal();
-		}
-
-		private void AddSelectedDutyNormBarcodes(object sender, JournalSelectedEventArgs e) {
-			var page = NavigationManager.FindPage((BarcodeJournalViewModel)sender);
-			var operation = (DutyNormIssueOperation)page.Tag;
-			var barcodes = GetSelectedBarcodes(e);
-
-			foreach(var barcode in barcodes)
-				Entity.AddItem(operation, 1, barcodes: new[] { barcode });
-			CalculateTotal();
-		}
-
-		private void AddSelectedOverNormBarcodes(object sender, JournalSelectedEventArgs e) {
-			var page = NavigationManager.FindPage((BarcodeJournalViewModel)sender);
-			var operation = (OverNormOperation)page.Tag;
-			var barcodes = GetSelectedBarcodes(e);
-
-			foreach(var barcode in barcodes)
-				Entity.AddItem(operation, 1, barcodes: new[] { barcode });
-			CalculateTotal();
-		}
-
-		private IList<Barcode> GetSelectedBarcodes(JournalSelectedEventArgs e) {
-			var barcodeIds = e.GetSelectedObjects<BarcodeJournalNode>()
-				.Select(x => x.Id)
-				.ToArray();
-			return barcodeOperationRepository.GetBarcodes(barcodeIds, UoW);
-		}
+		#region Строки документа и итоги
 
 		public void FillMaxAmount(DateTime? date = null) {
 			var itemsEmp = Entity.Items.Where(i=>i.ReturnFrom==ReturnFrom.Employee).ToList();
@@ -645,6 +590,10 @@ namespace Workwear.ViewModels.Stock.Documents {
 			        $"Количество единиц: {Entity.Items.Sum(x => x.Amount)}";
 		}
 
+		#endregion
+
+		#region Сохранение
+
 		public override bool Save() {
 			logger.Info ("Запись документа...");
 
@@ -707,6 +656,10 @@ namespace Workwear.ViewModels.Stock.Documents {
 
 			return overNormOperationRepository.GetReturnedAmounts(operations, currentReturnOperationIds, UoW);
 		}
+
+		#endregion
+
+		#region Печать
 
 		public void PrintReturnDoc(ReturnDocReportEnum doc) 
 		{
