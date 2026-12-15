@@ -394,7 +394,7 @@ namespace Workwear.Domain.Stock.Documents {
 
 		#region Функции
 		public virtual void AddBarcode(Barcode barcode) {
-			if(ReturnBarcodeOperations.Any(x => DomainHelper.EqualDomainObjects(x.Barcode, barcode)))
+			if(Document.FindItemByBarcode(barcode) != null || Barcodes.Any(x => DomainHelper.EqualDomainObjects(x, barcode)))
 				return; //уже возвращён этим документом
 
 			switch(ReturnFrom) {

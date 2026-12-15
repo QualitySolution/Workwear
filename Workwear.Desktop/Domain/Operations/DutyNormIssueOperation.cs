@@ -217,8 +217,11 @@ namespace Workwear.Domain.Operations {
         
         public virtual void Update(ExpenseDutyNormItem item) {
 			//Внимание здесь сравниваются даты без времени.
-			if (item.Document.Date.Date != OperationTime.Date)
+			if (item.Document.Date.Date != OperationTime.Date) {
+				if(StartOfUse?.Date == OperationTime.Date)
+					StartOfUse = item.Document.Date;
 				OperationTime = item.Document.Date;
+			}
 
 			DutyNorm = item.Document.DutyNorm;
 			DutyNormItem = item.DutyNormItem;
