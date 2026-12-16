@@ -159,45 +159,39 @@ namespace Workwear.Domain.Stock.Documents
 		}
 
 		#region Обработка строк
-		public virtual WriteoffItem AddItem(EmployeeIssueOperation operation, int count, IEnumerable<Barcode> barcodes = null)
+		public virtual WriteoffItem AddItem(EmployeeIssueOperation operation, int count)
 		{
 			if(operation.Issued == 0)
 				throw new InvalidOperationException("Этот метод можно использовать только с операциями выдачи.");
 
-			var barcodeList = barcodes?.ToList();
-			if(barcodeList == null || !barcodeList.Any()) {
-				var existing = Items.FirstOrDefault(p =>
-					DomainHelper.EqualDomainObjects(p.EmployeeWriteoffOperation?.IssuedOperation, operation) && p.CanEditAmount);
-				if(existing != null) {
-					logger.Warn("Номенклатура из этой выдачи уже добавлена. Пропускаем...");
-					return existing;
-				}
+			var existing = Items.FirstOrDefault(p =>
+				DomainHelper.EqualDomainObjects(p.EmployeeWriteoffOperation?.IssuedOperation, operation) && p.CanEditAmount);
+			if(existing != null) {
+				logger.Warn("Номенклатура из этой выдачи уже добавлена. Пропускаем...");
+				return existing;
 			}
-			var item = new WriteoffItem(this, operation, count, barcodeList);
+			var item = new WriteoffItem(this, operation, count);
 			Items.Add(item);
 			return item;
 		}
 
-		public virtual WriteoffItem AddItem(DutyNormIssueOperation operation, int count, IEnumerable<Barcode> barcodes = null)
+		public virtual WriteoffItem AddItem(DutyNormIssueOperation operation, int count)
 		{
 			if(operation.Issued == 0)
 				throw new InvalidOperationException("Этот метод можно использовать только с операциями выдачи.");
 
-			var barcodeList = barcodes?.ToList();
-			if(barcodeList == null || !barcodeList.Any()) {
-				var existing = Items.FirstOrDefault(p =>
-					DomainHelper.EqualDomainObjects(p.DutyNormWriteOffOperation?.IssuedOperation, operation) && p.CanEditAmount);
-				if(existing != null) {
-					logger.Warn("Номенклатура из этой выдачи уже добавлена. Пропускаем...");
-					return existing;
-				}
+			var existing = Items.FirstOrDefault(p =>
+				DomainHelper.EqualDomainObjects(p.DutyNormWriteOffOperation?.IssuedOperation, operation) && p.CanEditAmount);
+			if(existing != null) {
+				logger.Warn("Номенклатура из этой выдачи уже добавлена. Пропускаем...");
+				return existing;
 			}
-			var item = new WriteoffItem(this, operation, count, barcodeList);
+			var item = new WriteoffItem(this, operation, count);
 			Items.Add(item);
 			return item;
 		}
 
-		public virtual WriteoffItem AddItem(StockPosition position, Warehouse warehouse, int count, IEnumerable<Barcode> barcodes = null)
+		public virtual WriteoffItem AddItem(StockPosition position, Warehouse warehouse, int count)
 		{
 			if(position == null)
 				throw new ArgumentNullException(nameof(position));
@@ -205,17 +199,50 @@ namespace Workwear.Domain.Stock.Documents
 			if(warehouse == null)
 				throw new ArgumentNullException(nameof(warehouse));
 
-			var barcodeList = barcodes?.ToList();
-			if(barcodeList == null || !barcodeList.Any()) {
-				var existing = Items.FirstOrDefault(p =>
-					p.WarehouseOperation?.ExpenseWarehouse == warehouse && position.Equals(p.StockPosition) && p.CanEditAmount);
-				if(existing != null) {
-					logger.Warn($"Позиция [{position}] для склада {warehouse.Name} уже добавлена. Пропускаем...");
-					return existing;
-				}
+			var existing = Items.FirstOrDefault(p =>
+				p.WarehouseOperation?.ExpenseWarehouse == warehouse && position.Equals(p.StockPosition) && p.CanEditAmount);
+			if(existing != null) {
+				logger.Warn($"Позиция [{position}] для склада {warehouse.Name} уже добавлена. Пропускаем...");
+				return existing;
 			}
 
-			var item = new WriteoffItem(this, position, warehouse, count, barcodeList);
+			var item = new WriteoffItem(this, position, warehouse, count);
+			Items.Add(item);
+			return item;
+		}
+
+		public virtual WriteoffItem FindItemByBarcode(Barcode barcode) =>
+			Items.FirstOrDefault(item => item.Barcodes.Any(x => DomainHelper.EqualDomainObjects(x, barcode)));
+
+		public virtual WriteoffItem AddItem(EmployeeIssueOperation operation, Barcode barcode) {
+			if(operation.Issued == 0)
+				throw new InvalidOperationException("Этот метод можно использовать только с операциями выдачи.");
+			return AddMarkedItem(barcode, () => new WriteoffItem(this, operation, 1, new[] { barcode }));
+		}
+
+		public virtual WriteoffItem AddItem(DutyNormIssueOperation operation, Barcode barcode) {
+			if(operation.Issued == 0)
+				throw new InvalidOperationException("Этот метод можно использовать только с операциями выдачи.");
+			return AddMarkedItem(barcode, () => new WriteoffItem(this, operation, 1, new[] { barcode }));
+		}
+
+		public virtual WriteoffItem AddItem(StockPosition position, Warehouse warehouse, Barcode barcode) {
+			if(position == null)
+				throw new ArgumentNullException(nameof(position));
+			if(warehouse == null)
+				throw new ArgumentNullException(nameof(warehouse));
+			return AddMarkedItem(barcode, () => new WriteoffItem(this, position, warehouse, 1, new[] { barcode }));
+		}
+
+		private WriteoffItem AddMarkedItem(Barcode barcode, Func<WriteoffItem> createItem) {
+			if(barcode == null)
+				throw new ArgumentNullException(nameof(barcode));
+
+			var existing = FindItemByBarcode(barcode);
+			if(existing != null)
+				return existing;
+
+			var item = createItem();
 			Items.Add(item);
 			return item;
 		}

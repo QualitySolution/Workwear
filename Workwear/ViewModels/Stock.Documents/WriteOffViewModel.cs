@@ -69,6 +69,8 @@ namespace Workwear.ViewModels.Stock.Documents
         private readonly BarcodeRepository barcodeRepository;
         private readonly BarcodeOperationRepository barcodeOperationRepository;
 
+        #region Конструктор
+
         public WriteOffViewModel(
             IEntityUoWBuilder uowBuilder,
             IUnitOfWorkFactory unitOfWorkFactory,
@@ -161,6 +163,10 @@ namespace Workwear.ViewModels.Stock.Documents
 		            )));
         }
 
+        #endregion
+
+        #region Загрузка документа
+
         private void PreloadDocument() {
             var documentQuery = UoW.Session.QueryOver<Writeoff>()
                 .Where(x => x.Id == Entity.Id)
@@ -241,12 +247,29 @@ namespace Workwear.ViewModels.Stock.Documents
                 .Future();
         }
         
+        private void LoadWarehouseBarcodes() {
+	        var warehouseItems = Entity.Items.Where(i => i.WriteoffFrom == WriteoffFrom.Warehouse && i.WarehouseOperation?.Id > 0).ToList();
+	        if(!warehouseItems.Any())
+		        return;
+
+	        var warehouseOperationIds = warehouseItems.Select(i => i.WarehouseOperation.Id).ToArray();
+	        var barcodeOperations = UoW.Session.QueryOver<BarcodeOperation>()
+		        .WhereRestrictionOn(x => x.WarehouseOperation.Id).IsIn(warehouseOperationIds)
+		        .Fetch(SelectMode.Fetch, x => x.Barcode)
+		        .List();
+
+	        foreach(var item in warehouseItems)
+		        item.WarehouseBarcodeOperations = barcodeOperations.Where(bo => bo.WarehouseOperation.Id == item.WarehouseOperation.Id).ToList();
+        }
+
+        #endregion
+
         #region IDialogDocumentation
         public string DocumentationUrl => DocHelper.GetDocUrl("stock-documents.html#writeoff");
         public string ButtonTooltip => DocHelper.GetEntityDocTooltip(Entity.GetType());
         #endregion
         
-        #region ViewProperty
+        #region Свойства для View
         
         public EntityEntryViewModel<Leader> ResponsibleDirectorPersonEntryViewModel { get; set; }
         public EntityEntryViewModel<Leader> ResponsibleChairmanPersonEntryViewModel { get; set; }
@@ -279,12 +302,6 @@ namespace Workwear.ViewModels.Stock.Documents
         }
         #endregion
 
-        private void CalculateTotal() {
-            Total = $"Позиций в документе: {Entity.Items.Count}  " +
-                    $"Количество единиц: {Entity.Items.Sum(x => x.Amount)}";
-        }
-
-        #region Items
         #region Добавление со склада
         public void AddFromStock() {
             NavigationManager.OpenViewModel<StockBalanceJournalViewModel>(this, OpenPageOptions.AsSlave,
@@ -315,8 +332,7 @@ namespace Workwear.ViewModels.Stock.Documents
         }
 
         /// <summary>
-        /// Добавление позиции склада в списание. Если для этой позиции на складе есть промаркированные штрихкодом
-        /// единицы - открывает диалог выбора конкретных меток
+        /// Добавляет складскую позицию в списание и предлагает выбрать метки, если доступно несколько вариантов.
         /// </summary>
         private void AddFromStockPosition(StockPosition stockPosition, Warehouse warehouse, DateTime date, int balance, int count) {
 	        if(count <= 0) {
@@ -348,7 +364,7 @@ namespace Workwear.ViewModels.Stock.Documents
 		        return;
 	        }
 	        AddOrSelectBarcodes(new StockBarcodeAddContext(stockPosition, warehouse, date.Date), count - unmarked, remainingIds,
-		        barcode => Entity.AddItem(stockPosition, warehouse, 1, new[] { barcode }));
+		        barcode => Entity.AddItem(stockPosition, warehouse, barcode));
         }
 
         private class StockBarcodeAddContext {
@@ -415,7 +431,7 @@ namespace Workwear.ViewModels.Stock.Documents
 	        var barcodeIds = amount > 0 ? barcodeOperationRepository.GetAvailableBarcodeIdsForReturn(operation, UoW) : Array.Empty<int>();
 	        AddIssuedItems(operation, $"{operation.Employee?.ShortName}, {operation.Nomenclature?.Name ?? operation.ProtectionTools?.Name}",
 		        balance, amount, barcodeIds,
-		        count => Entity.AddItem(operation, count), barcode => Entity.AddItem(operation, 1, new[] { barcode }));
+		        count => Entity.AddItem(operation, count), barcode => Entity.AddItem(operation, barcode));
         }
 
         public void AddFromDutyNorm() 
@@ -448,7 +464,7 @@ namespace Workwear.ViewModels.Stock.Documents
 	        var barcodeIds = amount > 0 ? barcodeOperationRepository.GetAvailableBarcodeIdsForReturn(operation, UoW) : Array.Empty<int>();
 	        AddIssuedItems(operation, $"{operation.DutyNorm?.Name}, {operation.Nomenclature?.Name ?? operation.ProtectionTools?.Name}",
 		        amount, amount, barcodeIds,
-		        count => Entity.AddItem(operation, count), barcode => Entity.AddItem(operation, 1, new[] { barcode }));
+		        count => Entity.AddItem(operation, count), barcode => Entity.AddItem(operation, barcode));
         }
 
         private void AddIssuedItems(IDomainObject operation, string title, int balance, int count, IList<int> barcodeIds,
@@ -549,6 +565,8 @@ namespace Workwear.ViewModels.Stock.Documents
 	        if(barcode == null)
 		        return null;
 	        barcode = UoW.GetById<Barcode>(barcode.Id);
+	        if(Entity.FindItemByBarcode(barcode) != null)
+		        return $"{barcode.Title}: метка уже добавлена в этот документ.";
 	        var lastOperation = barcodeRepository.GetLastOperationAt(barcode, Entity.Date);
 	        if((lastOperation?.EmployeeIssueOperation?.Issued ?? 0) <= 0
 	           && (lastOperation?.DutyNormIssueOperation?.Issued ?? 0) <= 0
@@ -578,7 +596,7 @@ namespace Workwear.ViewModels.Stock.Documents
 	        var existing = Entity.Items.FirstOrDefault(i => i.WriteoffFrom == WriteoffFrom.Employee
 		        && DomainHelper.EqualDomainObjects(i.EmployeeWriteoffOperation?.IssuedOperation, issuedOperation));
 	        if(existing == null) {
-		        Entity.AddItem(issuedOperation, 1, new[] { barcode });
+		        Entity.AddItem(issuedOperation, barcode);
 		        return;
 	        }
 	        if(!existing.CanEditAmount) {
@@ -593,7 +611,7 @@ namespace Workwear.ViewModels.Stock.Documents
 	        var existing = Entity.Items.FirstOrDefault(i => i.WriteoffFrom == WriteoffFrom.DutyNorm
 		        && DomainHelper.EqualDomainObjects(i.DutyNormWriteOffOperation?.IssuedOperation, issuedOperation));
 	        if(existing == null) {
-		        Entity.AddItem(issuedOperation, 1, new[] { barcode });
+		        Entity.AddItem(issuedOperation, barcode);
 		        return;
 	        }
 	        if(!existing.CanEditAmount) {
@@ -615,7 +633,7 @@ namespace Workwear.ViewModels.Stock.Documents
 	        var existing = Entity.Items.FirstOrDefault(i => i.WriteoffFrom == WriteoffFrom.Warehouse
 		        && i.WarehouseOperation?.ExpenseWarehouse == warehouse && stockPosition.Equals(i.StockPosition));
 	        if(existing == null) {
-		        Entity.AddItem(stockPosition, warehouse, 1, new[] { barcode });
+		        Entity.AddItem(stockPosition, warehouse, barcode);
 		        return;
 	        }
 	        if(!existing.CanEditAmount) {
@@ -626,22 +644,9 @@ namespace Workwear.ViewModels.Stock.Documents
 		        $"{barcode.Title}: по этой позиции в документе уже есть списание без штрихкода, добавить со штрихкодом нельзя.");
         }
 
-        private void LoadWarehouseBarcodes() {
-	        var warehouseItems = Entity.Items.Where(i => i.WriteoffFrom == WriteoffFrom.Warehouse && i.WarehouseOperation?.Id > 0).ToList();
-	        if(!warehouseItems.Any())
-		        return;
-
-	        var warehouseOperationIds = warehouseItems.Select(i => i.WarehouseOperation.Id).ToArray();
-	        var barcodeOperations = UoW.Session.QueryOver<BarcodeOperation>()
-		        .WhereRestrictionOn(x => x.WarehouseOperation.Id).IsIn(warehouseOperationIds)
-		        .Fetch(SelectMode.Fetch, x => x.Barcode)
-		        .List();
-
-	        foreach(var item in warehouseItems)
-		        item.WarehouseBarcodeOperations = barcodeOperations.Where(bo => bo.WarehouseOperation.Id == item.WarehouseOperation.Id).ToList();
-        }
-
         #endregion
+
+        #region Строки документа
 
         public void FillMaxAmount(DateTime? date = null) {
 	        var itemsWh = Entity.Items.Where(i => i.WriteoffFrom == WriteoffFrom.Warehouse).ToList();
@@ -689,9 +694,15 @@ namespace Workwear.ViewModels.Stock.Documents
             Entity.RemoveItem(item);
             CalculateTotal();
         }
+
+        private void CalculateTotal() {
+            Total = $"Позиций в документе: {Entity.Items.Count}  " +
+                    $"Количество единиц: {Entity.Items.Sum(x => x.Amount)}";
+        }
+
         #endregion
 
-        #region Members
+        #region Комиссия
         public void DeleteMember(Leader member) {
 	        Entity.RemoveMember(member);
         }
@@ -707,7 +718,7 @@ namespace Workwear.ViewModels.Stock.Documents
         }
         #endregion
         
-        #region Save and print
+        #region Сохранение
         public override bool Save() {
             logger.Info ("Запись документа...");
             
@@ -737,6 +748,10 @@ namespace Workwear.ViewModels.Stock.Documents
             return true;
         }
         
+        #endregion
+
+        #region Печать
+
         public void Print() {
 	        if(UoW.HasChanges && !interactive.Question("Перед печатью документ будет сохранён. Продолжить?"))
 		        return;
