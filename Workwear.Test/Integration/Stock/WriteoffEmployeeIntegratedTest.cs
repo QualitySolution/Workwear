@@ -200,7 +200,7 @@ namespace Workwear.Test.Integration.Stock
 						Date = new DateTime(2018, 10, 25)
 					};
 					foreach(var barcode in barcodes)
-						writeoff.AddItem(operation, 1, new[] { barcode });
+						writeoff.AddItem(operation, barcode);
 
 					Assert.That(writeoff.Items, Has.Count.EqualTo(2), "Каждый штрихкод должен попасть в отдельную строку документа.");
 

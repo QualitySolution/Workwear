@@ -157,7 +157,7 @@ namespace Workwear.Test.Domain.Stock.Documents
 
 			var writeoff = new Writeoff { Date = new DateTime(2024, 1, 15) };
 
-			writeoff.AddItem(issueOperation, 1, new[] { selectedBarcode });
+			writeoff.AddItem(issueOperation, selectedBarcode);
 
 			Assert.That(writeoff.Items[0].EmployeeWriteoffOperation.BarcodeOperations, Has.Count.EqualTo(1));
 			Assert.That(writeoff.Items[0].EmployeeWriteoffOperation.BarcodeOperations.Single().Barcode, Is.SameAs(selectedBarcode));
@@ -176,7 +176,7 @@ namespace Workwear.Test.Domain.Stock.Documents
 
 			var writeoff = new Writeoff { Date = new DateTime(2024, 1, 15) };
 
-			writeoff.AddItem(position, warehouse, 1, new[] { barcode });
+			writeoff.AddItem(position, warehouse, barcode);
 
 			Assert.That(writeoff.Items[0].WarehouseBarcodeOperations, Has.Count.EqualTo(1));
 			var barcodeOperation = writeoff.Items[0].WarehouseBarcodeOperations.Single();
@@ -198,7 +198,7 @@ namespace Workwear.Test.Domain.Stock.Documents
 
 			var writeoff = new Writeoff { Date = new DateTime(2024, 1, 15) };
 
-			writeoff.AddItem(position, warehouse, 1, new[] { barcode });
+			writeoff.AddItem(position, warehouse, barcode);
 			writeoff.AddItem(position, warehouse, 3);
 
 			Assert.That(writeoff.Items, Has.Count.EqualTo(2));
@@ -223,8 +223,8 @@ namespace Workwear.Test.Domain.Stock.Documents
 			issueOperation.BarcodeOperations.Add(new BarcodeOperation { Barcode = secondBarcode, EmployeeIssueOperation = issueOperation });
 
 			var writeoff = new Writeoff { Date = new DateTime(2024, 1, 15) };
-			writeoff.AddItem(issueOperation, 1, new[] { firstBarcode });
-			writeoff.AddItem(issueOperation, 1, new[] { secondBarcode });
+			writeoff.AddItem(issueOperation, firstBarcode);
+			writeoff.AddItem(issueOperation, secondBarcode);
 
 			Assert.That(writeoff.Items, Has.Count.EqualTo(2));
 			Assert.That(writeoff.Items[0].BarcodesString, Is.EqualTo(firstBarcode.Title));
@@ -264,8 +264,8 @@ namespace Workwear.Test.Domain.Stock.Documents
 			issueOperation.BarcodeOperations.Add(new BarcodeOperation { Barcode = secondBarcode, DutyNormIssueOperation = issueOperation });
 
 			var writeoff = new Writeoff { Date = new DateTime(2024, 1, 15) };
-			writeoff.AddItem(issueOperation, 1, new[] { firstBarcode });
-			writeoff.AddItem(issueOperation, 1, new[] { secondBarcode });
+			writeoff.AddItem(issueOperation, firstBarcode);
+			writeoff.AddItem(issueOperation, secondBarcode);
 
 			Assert.That(writeoff.Items, Has.Count.EqualTo(2));
 			Assert.That(writeoff.Items[0].BarcodesString, Is.EqualTo(firstBarcode.Title));
@@ -316,7 +316,7 @@ namespace Workwear.Test.Domain.Stock.Documents
 			var position = new StockPosition(nomenclature, 0, new Size(), new Size(), null);
 
 			var writeoff = new Writeoff { Date = new DateTime(2024, 1, 15) };
-			writeoff.AddItem(position, warehouse, 1, new[] { firstBarcode });
+			writeoff.AddItem(position, warehouse, firstBarcode);
 
 			writeoff.Items[0].AddBarcode(secondBarcode);
 
@@ -337,7 +337,7 @@ namespace Workwear.Test.Domain.Stock.Documents
 			issueOperation.BarcodeOperations.Add(new BarcodeOperation { Barcode = barcode, EmployeeIssueOperation = issueOperation });
 
 			var writeoff = new Writeoff { Date = new DateTime(2024, 1, 15) };
-			writeoff.AddItem(issueOperation, 1, new[] { barcode });
+			writeoff.AddItem(issueOperation, barcode);
 			writeoff.Items[0].MaxAmount = 2;
 
 			var validationContext = new ValidationContext(writeoff, new Dictionary<object, object> {
@@ -354,8 +354,8 @@ namespace Workwear.Test.Domain.Stock.Documents
 			Assert.That(errors.Select(x => x.ErrorMessage), Has.Some.Contains(issueOperation.Nomenclature.Name));
 		}
 
-		[Test(Description = "Документ списания не проходит валидацию, если одна и та же метка добавлена в двух разных строках документа.")]
-		public void Validate_SameBarcodeInTwoItems_ReturnsValidationError() {
+		[Test(Description = "При повторном добавлении метки списание возвращает существующую строку и не создаёт новую.")]
+		public void AddItem_SameBarcode_ReturnsExistingItem() {
 			var barcode = new Barcode { Title = "100001" };
 			var firstIssueOperation = new EmployeeIssueOperation {
 				Employee = new EmployeeCard(),
@@ -373,22 +373,10 @@ namespace Workwear.Test.Domain.Stock.Documents
 			secondIssueOperation.BarcodeOperations.Add(new BarcodeOperation { Barcode = barcode, EmployeeIssueOperation = secondIssueOperation });
 
 			var writeoff = new Writeoff { Date = new DateTime(2024, 1, 15) };
-			writeoff.AddItem(firstIssueOperation, 1, new[] { barcode });
-			writeoff.Items[0].MaxAmount = 1;
+			var firstItem = writeoff.AddItem(firstIssueOperation, barcode);
 
-			var validationContext = new ValidationContext(writeoff, new Dictionary<object, object> {
-				{ nameof(BaseParameters), Substitute.For<BaseParameters>() }
-			});
-			var errorsBeforeDuplicate = writeoff.Validate(validationContext).ToList();
-
-			writeoff.AddItem(secondIssueOperation, 1, new[] { barcode });
-			writeoff.Items[1].MaxAmount = 1;
-
-			var errors = writeoff.Validate(validationContext).ToList();
-
-			//может падать при других изменениях валидации
-			Assert.That(errors, Has.Count.EqualTo(errorsBeforeDuplicate.Count + 1));
-			Assert.That(errors.Select(x => x.ErrorMessage), Has.Some.Contains(barcode.Title));
+			Assert.That(writeoff.AddItem(secondIssueOperation, barcode), Is.SameAs(firstItem));
+			Assert.That(writeoff.Items, Has.Count.EqualTo(1));
 		}
 
 		[Test(Description = "Документ списания без повторяющихся меток проходит эту проверку валидации.")]
@@ -405,8 +393,8 @@ namespace Workwear.Test.Domain.Stock.Documents
 			issueOperation.BarcodeOperations.Add(new BarcodeOperation { Barcode = secondBarcode, EmployeeIssueOperation = issueOperation });
 
 			var writeoff = new Writeoff { Date = new DateTime(2024, 1, 15) };
-			writeoff.AddItem(issueOperation, 1, new[] { firstBarcode });
-			writeoff.AddItem(issueOperation, 1, new[] { secondBarcode });
+			writeoff.AddItem(issueOperation, firstBarcode);
+			writeoff.AddItem(issueOperation, secondBarcode);
 			foreach(var item in writeoff.Items)
 				item.MaxAmount = 2;
 
