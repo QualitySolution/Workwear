@@ -352,7 +352,7 @@ namespace Workwear.Domain.Stock.Documents
 		/// Добавляет ещё один штрихкод в уже существующую строку списания (сканирование).
 		/// </summary>
 		public virtual void AddBarcode(Barcode barcode) {
-			if(BarcodeOperations.Any(x => DomainHelper.EqualDomainObjects(x.Barcode, barcode)))
+			if(Document?.FindItemByBarcode(barcode) != null || BarcodeOperations.Any(x => DomainHelper.EqualDomainObjects(x.Barcode, barcode)))
 				return; //уже добавлен этим документом
 
 			switch(WriteoffFrom) {
