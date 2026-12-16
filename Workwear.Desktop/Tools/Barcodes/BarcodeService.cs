@@ -180,7 +180,18 @@ namespace Workwear.Tools.Barcodes
 			}
 		}
 
-		public int CountBarcodesOnWarehouse(IUnitOfWork unitOfWork, StockPosition stockPosition, Warehouse warehouse, DateTime? onDate = null)
+		public int CountBarcodesOnWarehouse(IUnitOfWork unitOfWork, StockPosition stockPosition, Warehouse warehouse, DateTime? onDate = null) =>
+			BarcodesOnWarehouseQuery(unitOfWork, stockPosition, warehouse, onDate)
+				.SelectList(list => list.SelectCountDistinct(x => x.Barcode.Id))
+				.SingleOrDefault<int>();
+
+		public IList<int> GetBarcodeIdsOnWarehouse(IUnitOfWork unitOfWork, StockPosition stockPosition, Warehouse warehouse, DateTime onDate) =>
+			BarcodesOnWarehouseQuery(unitOfWork, stockPosition, warehouse, onDate)
+				.Select(x => x.Barcode.Id)
+				.List<int>();
+
+		private IQueryOver<BarcodeOperation, BarcodeOperation> BarcodesOnWarehouseQuery(
+			IUnitOfWork unitOfWork, StockPosition stockPosition, Warehouse warehouse, DateTime? onDate)
 		{
 			if (unitOfWork == null) throw new ArgumentNullException(nameof(unitOfWork));
 			if (stockPosition == null) throw new ArgumentNullException(nameof(stockPosition));
@@ -215,7 +226,7 @@ namespace Workwear.Tools.Barcodes
 				.Select(x => x.Id)
 				.Take(1);
 
-			int barcodesInStock = unitOfWork.Session.QueryOver<BarcodeOperation>(() => boAlias)
+			return unitOfWork.Session.QueryOver<BarcodeOperation>(() => boAlias)
 				.JoinAlias(bo => bo.Barcode, () => bAlias)
 				.JoinAlias(bo => bo.WarehouseOperation, () => who)
 				.Where(b =>
@@ -225,13 +236,7 @@ namespace Workwear.Tools.Barcodes
 					who.WearPercent == stockPosition.WearPercent &&
 					who.Owner == stockPosition.Owner)
 				.Where(() => who.ReceiptWarehouse.Id == warehouse.Id)
-				.Where(Subqueries.WhereProperty(() => boAlias.Id).Eq(lastOperationIdSubQuery))
-				.SelectList(list => list
-					.SelectCountDistinct(() => bAlias.Id)
-				)
-				.SingleOrDefault<int>();
-
-			return barcodesInStock;
+				.Where(Subqueries.WhereProperty(() => boAlias.Id).Eq(lastOperationIdSubQuery));
 		}
 		#endregion
 		
