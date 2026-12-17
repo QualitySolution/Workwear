@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using Autofac;
+using Gamma.Widgets;
 using NHibernate;
 using NHibernate.Criterion;
 using NHibernate.SqlCommand;
@@ -37,6 +39,34 @@ namespace workwear.Journal.ViewModels.Stock
 		private readonly IDeleteEntityService deleteEntityService;
 		private readonly ICurrentPermissionService permissionService;
 		public readonly FeaturesService FeaturesService;
+
+		static Income incomeAlias = null;
+		static Return returnAlias = null;
+		static Expense expenseAlias = null;
+		static OverNorm overNormAlias = null;
+		static CollectiveExpense collectiveExpenseAlias = null;
+		static ExpenseDutyNorm expenseDutyNormAlias = null;
+		static Writeoff writeoffAlias = null;
+		static Transfer transferAlias = null;
+		static Completion completionSourceAlias = null;
+		static Completion completionResultAlias = null;
+
+		static (StockDocumentType Type, WorkwearFeature? Feature, Expression<Func<object>> Id)[] documentLinks = {
+			(StockDocumentType.Income, null, () => incomeAlias.Id),
+			(StockDocumentType.Return, null, () => returnAlias.Id),
+			(StockDocumentType.ExpenseEmployeeDoc, null, () => expenseAlias.Id),
+			(StockDocumentType.OverNormDoc, WorkwearFeature.OverNorm, () => overNormAlias.Id),
+			(StockDocumentType.CollectiveExpense, WorkwearFeature.CollectiveExpense, () => collectiveExpenseAlias.Id),
+			(StockDocumentType.ExpenseDutyNormDoc, WorkwearFeature.DutyNorms, () => expenseDutyNormAlias.Id),
+			(StockDocumentType.WriteoffDoc, null, () => writeoffAlias.Id),
+			(StockDocumentType.TransferDoc, WorkwearFeature.Warehouses, () => transferAlias.Id),
+			(StockDocumentType.Completion, WorkwearFeature.Completion, () => completionSourceAlias.Id),
+			(StockDocumentType.Completion, WorkwearFeature.Completion, () => completionResultAlias.Id)
+		};
+
+		internal static IEnumerable<StockDocumentType> GetDocumentTypes(FeaturesService featuresService) =>
+			documentLinks.Where(x => !x.Feature.HasValue || featuresService.Available(x.Feature.Value))
+			.Select(x => x.Type).Distinct();
 
 		public StockMovementsFilterViewModel Filter { get; private set; }
 		#region IDialogDocumentation
@@ -77,19 +107,9 @@ namespace workwear.Journal.ViewModels.Stock
 
 			WarehouseOperation warehouseOperationAlias = null;
 
-			Expense expenseAlias = null;
-			CollectiveExpense collectiveExpenseAlias = null;
-			ExpenseDutyNorm expenseDutyNormAlias = null;
-			Income incomeAlias = null;
-			Transfer transferAlias = null;
-			Writeoff writeoffAlias = null;
-			Completion completionResultAlias = null;
-			Completion completionSourceAlias = null;
-			
 			ExpenseItem expenseItemAlias = null;
 			ExpenseDutyNormItem expenseDutyNormItemAlias = null;
 			IncomeItem incomeItemAlias = null;
-			Return returnAlias = null;
 			ReturnItem returnItemAlias = null;
 			TransferItem transferItemAlias = null;
 			CollectiveExpenseItem collectiveExpenseItemAlias = null;
@@ -103,7 +123,6 @@ namespace workwear.Journal.ViewModels.Stock
 			BarcodingItem barcodingItemAlias = null;
 			OverNormItem overNormItemAlias = null;
 			OverNormOperation overNormOperationAlias = null;
-			OverNorm overNormAlias = null;
 			Nomenclature nomenclatureAlias = null;
 			ItemsType itemTypesAlias = null;
 			MeasurementUnit unitsAlias = null;
@@ -240,6 +259,14 @@ namespace workwear.Journal.ViewModels.Stock
 					() => issuanceSheetAlias.DocNumber,
 					() => nomenclatureAlias.Name
 				));
+
+			var documentType = Filter.DocumentType as StockDocumentType?;
+			if(documentType.HasValue || Equals(Filter.DocumentType, SpecialComboState.Not)) {
+				var hasDocument = Restrictions.Disjunction();
+				foreach(var link in documentLinks.Where(x => !documentType.HasValue || x.Type == documentType.Value))
+					hasDocument.Add(Restrictions.IsNotNull(Projections.Property(link.Id)));
+				queryStock.Where(documentType.HasValue ? (ICriterion)hasDocument : Restrictions.Not(hasDocument));
+			}
 
 			if(Filter.CollapseOperationItems) {
 				queryStock.SelectList(list => list
