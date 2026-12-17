@@ -10,8 +10,10 @@ using QS.Measurement.Domain;
 using QS.Dialog;
 using QS.DomainModel.UoW;
 using QS.Navigation;
+using QS.Permissions;
 using QS.Project.Journal;
 using QS.Project.Journal.DataLoader;
+using QS.Project.Services;
 using QS.Utilities;
 using QS.Utilities.Text;
 using QS.ViewModels.Extension;
@@ -32,6 +34,8 @@ namespace workwear.Journal.ViewModels.Stock
 	public class StockMovementsJournalViewModel : JournalViewModelBase, IDialogDocumentation
 	{
 		private readonly OpenStockDocumentsModel openDocuments;
+		private readonly IDeleteEntityService deleteEntityService;
+		private readonly ICurrentPermissionService permissionService;
 		public readonly FeaturesService FeaturesService;
 
 		public StockMovementsFilterViewModel Filter { get; private set; }
@@ -45,10 +49,14 @@ namespace workwear.Journal.ViewModels.Stock
 			INavigationManager navigation, 
 			ILifetimeScope autofacScope, 
 			FeaturesService featuresService,
-			OpenStockDocumentsModel openDocuments) : base(unitOfWorkFactory, interactiveService, navigation)
+			OpenStockDocumentsModel openDocuments,
+			IDeleteEntityService deleteEntityService,
+			ICurrentPermissionService permissionService) : base(unitOfWorkFactory, interactiveService, navigation)
 		{
 			FeaturesService = featuresService ?? throw new ArgumentNullException(nameof(featuresService));
 			this.openDocuments = openDocuments ?? throw new ArgumentNullException(nameof(openDocuments));
+			this.deleteEntityService = deleteEntityService;
+			this.permissionService = permissionService;
 			JournalFilter = Filter = autofacScope.Resolve<StockMovementsFilterViewModel>
 				(new TypedParameter(typeof(JournalViewModelBase), this));
 
@@ -57,6 +65,7 @@ namespace workwear.Journal.ViewModels.Stock
 			DataLoader = dataLoader;
 
 			CreateNodeActions();
+			CreatePopupActions();
 
 			UpdateOnChanges(typeof(WarehouseOperation));
 			Title = "Складские движения";
@@ -349,6 +358,20 @@ namespace workwear.Journal.ViewModels.Stock
 		{
 			foreach(var node in nodes.Where(x => x.DocumentId.HasValue))
 				openDocuments.EditDocumentDialog(this, node);
+		}
+
+		protected override void CreatePopupActions()
+		{
+			PopupActionsList.Add(new JournalAction("Удалить",
+				selected => selected.Any() && selected.Cast<StockMovementsJournalNode>().All(x =>
+					x.OperationId.HasValue && !x.DocumentId.HasValue &&
+					permissionService.ValidateEntityPermission(typeof(WarehouseOperation), x.OperationTime).CanDelete),
+				selected => true,
+				selected => {
+					foreach(var id in selected.Cast<StockMovementsJournalNode>().Select(x => x.OperationId.Value).Distinct())
+						deleteEntityService.DeleteEntity<WarehouseOperation>(id);
+				}
+			));
 		}
 
 		public override string FooterInfo => $"<span foreground=\"Green\" weight=\"ultrabold\">+</span> {SumReceipt}  " +
