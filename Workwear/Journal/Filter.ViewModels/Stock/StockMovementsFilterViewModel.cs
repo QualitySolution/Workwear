@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using Autofac;
+using Gamma.Widgets;
 using QS.DomainModel.Entity;
 using QS.DomainModel.UoW;
 using QS.Navigation;
@@ -11,6 +12,8 @@ using QS.Services;
 using QS.ViewModels.Control.EEVM;
 using Workwear.Domain.Sizes;
 using Workwear.Domain.Stock;
+using Workwear.Domain.Stock.Documents;
+using workwear.Journal.ViewModels.Stock;
 using Workwear.Tools.Features;
 using Workwear.Repository.Stock;
 using Workwear.Tools.Sizes;
@@ -128,6 +131,14 @@ namespace workwear.Journal.Filter.ViewModels.Stock
 			get => direction;
 			set => SetField(ref direction, value);
 		}
+
+		private object documentType = SpecialComboState.All;
+		public object DocumentType {
+			get => documentType;
+			set => SetField(ref documentType, value ?? SpecialComboState.All);
+		}
+
+		public IEnumerable<StockDocumentType> DocumentTypes => StockMovementsJournalViewModel.GetDocumentTypes(featuresService);
 		#endregion
 
 		public EntityEntryViewModel<Nomenclature> EntryNomenclature;
