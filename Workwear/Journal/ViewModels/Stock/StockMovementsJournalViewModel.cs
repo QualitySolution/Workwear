@@ -30,6 +30,7 @@ using Workwear.Models.Operations;
 using workwear.Models.Stock;
 using Workwear.Tools;
 using Workwear.Tools.Features;
+using Workwear.Tools.Permissions;
 
 namespace workwear.Journal.ViewModels.Stock
 {
@@ -398,7 +399,19 @@ namespace workwear.Journal.ViewModels.Stock
 					foreach(var id in selected.Cast<StockMovementsJournalNode>().Select(x => x.OperationId.Value).Distinct())
 						deleteEntityService.DeleteEntity<WarehouseOperation>(id);
 				}
-			));
+			) {
+				TooltipTextFunc = selected => {
+					var nodes = selected.Cast<StockMovementsJournalNode>();
+					if(nodes.Any(x => x.DocumentId.HasValue))
+						return "Движение привязано к складскому документу, удалить можно через сам документ";
+
+					return nodes.Where(x => x.OperationId.HasValue)
+						.Select(x => permissionService.ValidateEntityPermission(typeof(WarehouseOperation), x.OperationTime))
+						.OfType<PermissionsService.EntityPermissionResult>()
+						.Select(x => x.DeleteDenialReason)
+						.FirstOrDefault(reason => reason != null);
+				}
+			});
 		}
 
 		public override string FooterInfo => $"<span foreground=\"Green\" weight=\"ultrabold\">+</span> {SumReceipt}  " +
