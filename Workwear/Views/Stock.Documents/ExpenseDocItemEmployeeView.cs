@@ -152,7 +152,9 @@ namespace Workwear.Views.Stock.Documents
 			itemChangeProtectionTools.Sensitive = ViewModel.CanEdit;
 			menu.Add(itemChangeProtectionTools);
 			
-			if(ViewModel.featuresService.Available(WorkwearFeature.Barcodes) && selected?.Nomenclature != null && selected.Nomenclature.UseBarcode) {
+			if(ViewModel.featuresService.Available(WorkwearFeature.Barcodes)
+				&& selected?.Nomenclature?.UseBarcode == true
+				&& selected.EmployeeIssueOperation?.BarcodeOperations?.Count > 0) {
 				var itemRemoveBarcode = new MenuItem("Отвязать метку");
 				var subItemRemoveBarcode = new Menu();
 
