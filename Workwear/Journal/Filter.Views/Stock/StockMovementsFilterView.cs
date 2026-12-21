@@ -1,5 +1,7 @@
-﻿using QS.Views;
+﻿using Gamma.Utilities;
+using QS.Views;
 using Workwear.Domain.Sizes;
+using Workwear.Domain.Stock.Documents;
 using workwear.Journal.Filter.ViewModels.Stock;
 
 namespace workwear.Journal.Filter.Views.Stock
@@ -54,6 +56,13 @@ namespace workwear.Journal.Filter.Views.Stock
 			yenumShowDirectionOperation.ItemsEnum = typeof(DirectionOfOperation);
 			yenumShowDirectionOperation.Binding
 				.AddBinding(viewModel, v => v.Direction, w => w.SelectedItem)
+				.InitializeFromSource();
+
+			comboDocumentType.SelectedItemStrictTyped = false;
+			comboDocumentType.SetRenderTextFunc<StockDocumentType>(x => x.GetEnumTitle());
+			comboDocumentType.Binding.AddSource(ViewModel)
+				.AddBinding(v => v.DocumentTypes, w => w.ItemsList)
+				.AddBinding(v => v.DocumentType, w => w.SelectedItem)
 				.InitializeFromSource();
 		}
 	}
