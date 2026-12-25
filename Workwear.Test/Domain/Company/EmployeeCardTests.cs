@@ -13,6 +13,26 @@ namespace Workwear.Test.Domain.Company
 	[TestFixture(TestOf = typeof(EmployeeCard))]
 	public class EmployeeCardTests
 	{
+		[Test(Description = "После замены ссылок на СИЗ пересчёт оставляет одну потребность по норме с большей годовой выдачей.")]
+		public void UpdateWorkwearItems_ReplaceProtectionTools_MergesRequirements() {
+			var source = new ProtectionTools { Id = 1 };
+			var target = new ProtectionTools { Id = 2 };
+			var firstNorm = new Norm { Id = 1 };
+			var firstItem = firstNorm.AddItem(source);
+			var secondNorm = new Norm { Id = 2 };
+			var secondItem = secondNorm.AddItem(target);
+			secondItem.Amount = 2;
+			var employee = new EmployeeCard();
+			employee.AddUsedNorms(new[] { firstNorm, secondNorm });
+
+			employee.WorkwearItems.Single(x => x.ProtectionTools == source).ProtectionTools = target;
+			firstItem.ProtectionTools = target;
+			employee.UpdateWorkwearItemsCollection();
+
+			Assert.That(employee.WorkwearItems, Has.Count.EqualTo(1));
+			Assert.That(employee.WorkwearItems.Single().ActiveNormItem, Is.SameAs(secondItem));
+		}
+
 		[Test(Description = "Проверяем что корректно объединяем 2 нормы")]
 		public void UpdateWorkwearItems_MergeTwoNorms()
 		{

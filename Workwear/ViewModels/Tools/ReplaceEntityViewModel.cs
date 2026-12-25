@@ -11,7 +11,9 @@ using QS.Validation;
 using QS.ViewModels.Control.EEVM;
 using QS.ViewModels.Dialog;
 using QS.ViewModels.Extension;
+using Workwear.Domain.Company;
 using Workwear.Domain.Regulations;
+using Workwear.Models.Operations;
 using workwear.Journal.ViewModels.Regulations;
 using Workwear.Tools;
 
@@ -22,6 +24,7 @@ namespace Workwear.ViewModels.Tools
 		static NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
 		
 		private readonly ReplaceEntity replaceEntity;
+		private readonly EmployeeIssueModel employeeIssueModel;
 		private readonly IInteractiveMessage interactive;
 		private readonly IGuiDispatcher guiDispatcher;
 
@@ -30,12 +33,14 @@ namespace Workwear.ViewModels.Tools
 			INavigationManager navigation,
 			ILifetimeScope autofacScope,
 			ReplaceEntity replaceEntity,
+			EmployeeIssueModel employeeIssueModel,
 			IInteractiveMessage interactive,
 			IGuiDispatcher guiDispatcher,
 			IValidator validator = null) : base(unitOfWorkFactory, navigation, validator)
 		{
 			Title = "Замена ссылок на объекты";
 			this.replaceEntity = replaceEntity ?? throw new ArgumentNullException(nameof(replaceEntity));
+			this.employeeIssueModel = employeeIssueModel ?? throw new ArgumentNullException(nameof(employeeIssueModel));
 			this.interactive = interactive ?? throw new ArgumentNullException(nameof(interactive));
 			this.guiDispatcher = guiDispatcher ?? throw new ArgumentNullException(nameof(guiDispatcher));
 
@@ -147,8 +152,12 @@ namespace Workwear.ViewModels.Tools
 			int count = 0;
 			foreach(var item in SourceList) {
 				ProgressTotal.Add(text: item.Title);
+				var employees = UoW.Session.QueryOver<EmployeeCardItem>()
+					.Where(x => x.ProtectionTools.Id == item.Entity.Id)
+					.List().Select(x => x.EmployeeCard).Distinct().ToArray();
 				count += replaceEntity.ReplaceEverywhere(UoW, item.Entity, TargetEntryViewModel.Entity);
-				ProgressTotal.Add();
+				ProgressTotal.Add(text: "Пересчитываем потребности сотрудников");
+				employeeIssueModel.UpdateWorkwearItems(employees, UoW);
 				UoW.Commit();
 			}
 			

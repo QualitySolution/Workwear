@@ -69,6 +69,37 @@ namespace Workwear.Test.Domain.Stock.Documents
 
 			AssertValidAndOwnOperationExcluded(document, warehouse, nomenclature, operation);
 		}
+		[Test(Description = "Валидация отрабатывает, если в Items попали разные объекты Номенклатур с одинаковым ID")]
+		[TestCase(2, 0, Description = "Если остатка хватает на обе строки с одним ID номенклатуры.")]
+		[TestCase(1, 1, Description = "Если остатка хватает только на одну из двух строк с одним ID номенклатуры.")]
+		public void ExpenseDutyNorm_ValidateDifferentInstancesOfSameNomenclature_ChecksTotalBalance(int balance, int expectedErrors)
+		{
+			var warehouse = new Warehouse();
+			var nomenclature = new Nomenclature { Id = 1 };
+			var document = new ExpenseDutyNorm { Warehouse = warehouse, DutyNorm = new DutyNorm(), Date = DocumentDate };
+			document.Items.Add(new ExpenseDutyNormItem {
+				Operation = new DutyNormIssueOperation { Nomenclature = nomenclature, ProtectionTools = new ProtectionTools(), Issued = 1 }
+			});
+			document.Items.Add(new ExpenseDutyNormItem {
+				Operation = new DutyNormIssueOperation { Nomenclature = new Nomenclature { Id = 1 }, ProtectionTools = new ProtectionTools(), Issued = 1 }
+			});
+
+			var parameters = Substitute.For<BaseParameters>();
+			parameters.CheckBalances.Returns(true);
+			var repository = Substitute.For<StockRepository>();
+			repository.StockBalances(warehouse, Arg.Any<IEnumerable<Nomenclature>>(), DocumentDate, Arg.Any<IEnumerable<WarehouseOperation>>())
+				.Returns(new List<StockBalanceDTO> { new StockBalanceDTO { Nomenclature = nomenclature, Amount = balance } });
+
+			var errors = document.Validate(new ValidationContext(document, null, new Dictionary<object, object> {
+				{ nameof(BaseParameters), parameters },
+				{ nameof(StockRepository), repository }
+			})).ToList();
+
+			Assert.That(errors, Has.Count.EqualTo(expectedErrors));
+			repository.Received().StockBalances(warehouse,
+				Arg.Is<IEnumerable<Nomenclature>>(items => items.Count() == 1 && items.Single().Id == nomenclature.Id),
+				DocumentDate, Arg.Any<IEnumerable<WarehouseOperation>>());
+		}
 
 		[Test(Description = "Сохраненную выдачу вне нормы можно повторно сохранить при остатке, равном количеству выдачи.")]
 		public void OverNorm_ValidateSavedDocumentWithExactBalance_ReturnsNoErrors()
