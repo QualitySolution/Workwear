@@ -1436,6 +1436,7 @@ CREATE TABLE IF NOT EXISTS `employee_cards_item` (
   PRIMARY KEY (`id`),
   INDEX `fk_employees_item_1_idx` (`employee_id` ASC),
   INDEX `fk_employee_cards_item_3_idx` (`norm_item_id` ASC),
+  UNIQUE KEY `employee_cards_item_employee_tools_unique` (`employee_id`, `protection_tools_id`),
   INDEX `fk_employee_cards_item_2_idx` (`protection_tools_id` ASC),
   INDEX `index_employee_cards_item_next_issue` (`next_issue` ASC),
   CONSTRAINT `fk_employees_item_1`
