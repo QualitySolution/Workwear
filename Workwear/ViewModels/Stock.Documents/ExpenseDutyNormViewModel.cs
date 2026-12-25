@@ -106,8 +106,8 @@ namespace Workwear.ViewModels.Stock.Documents {
 				Entity.Warehouse = stockRepository.GetDefaultWarehouse(featuresService, autofacScope.Resolve<IUserService>().CurrentUserId);
 			if(Entity.Id == 0) {
 				Entity.CreatedbyUser = userService.GetCurrentUser();
-				Entity.DutyNorm = dutyNorm;
-				FillUnderreceivedp(dutyNorm);
+				Entity.DutyNorm = UoW.GetInSession(dutyNorm);
+				FillUnderreceivedp(Entity.DutyNorm);
 			} else {
 				autoDocNumber = String.IsNullOrWhiteSpace(Entity.DocNumber);
 				Entity.DutyNorm.UpdateItems(dutyNormIssueModel);
