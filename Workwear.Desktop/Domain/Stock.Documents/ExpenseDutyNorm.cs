@@ -187,7 +187,8 @@ namespace Workwear.Domain.Stock.Documents {
 			validationContext.Items.TryGetValue(nameof(StockRepository), out var repositoryObject);
 			var repository = repositoryObject as StockRepository;
 			if(repository != null && baseParameters.CheckBalances) {
-				var nomenclatures = Items.Where(x => x.Nomenclature != null).Select(x => x.Nomenclature).Distinct().ToList();
+				var nomenclatures = Items.Where(x => x.Nomenclature != null).Select(x => x.Nomenclature)
+					.GroupBy(x => x.Id).Select(x => x.First()).ToList();
 				var excludeOperations = Items.Where(x => x.WarehouseOperation?.Id > 0).Select(x => x.WarehouseOperation).ToList();
 				var balance = repository.StockBalances(Warehouse, nomenclatures, Date, excludeOperations);
 
