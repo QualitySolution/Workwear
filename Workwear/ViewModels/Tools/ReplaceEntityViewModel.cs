@@ -152,10 +152,21 @@ namespace Workwear.ViewModels.Tools
 			int count = 0;
 			foreach(var item in SourceList) {
 				ProgressTotal.Add(text: item.Title);
-				var employees = UoW.Session.QueryOver<EmployeeCardItem>()
+				var sourceItems = UoW.Session.QueryOver<EmployeeCardItem>()
 					.Where(x => x.ProtectionTools.Id == item.Entity.Id)
-					.List().Select(x => x.EmployeeCard).Distinct().ToArray();
+					.List();
+				var employees = sourceItems.Select(x => x.EmployeeCard).Distinct().ToArray();
+				// До замены запоминаем исходные строки, для которых уже есть целевая потребность.
+				var duplicates = sourceItems.Where(source => source.EmployeeCard.WorkwearItems
+					.Any(x => x.ProtectionTools.Id == TargetEntryViewModel.Entity.Id)).ToList();
 				count += replaceEntity.ReplaceEverywhere(UoW, item.Entity, TargetEntryViewModel.Entity);
+				foreach(var duplicate in duplicates) {
+					// Удаляем исходную строку без изменения её уникального ключа.
+					duplicate.ProtectionTools = item.Entity;
+					duplicate.EmployeeCard.WorkwearItems.Remove(duplicate);
+					UoW.Delete(duplicate);
+				}
+				count -= duplicates.Count;
 				ProgressTotal.Add(text: "Пересчитываем потребности сотрудников");
 				employeeIssueModel.UpdateWorkwearItems(employees, UoW);
 				UoW.Commit();
