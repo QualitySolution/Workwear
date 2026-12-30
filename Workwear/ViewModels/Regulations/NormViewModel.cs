@@ -385,9 +385,14 @@ namespace Workwear.ViewModels.Regulations
 					
 					progressPage.ViewModel.Progress.Start(worksEmployees.Count + operations.Count + 1, text: "Обработка сотрудников...");
 					foreach(var emp in worksEmployees) {
-						foreach(var employeeItem in emp.WorkwearItems) {
-							if(item.IsSame(employeeItem.ActiveNormItem))
-								employeeItem.ProtectionTools = newProtectionTools;
+						var source = emp.WorkwearItems.FirstOrDefault(x => item.IsSame(x.ActiveNormItem));
+						if(source != null && !emp.WorkwearItems.Any(x => newProtectionTools.IsSame(x.ProtectionTools))
+						   && !emp.RemovedWorkwearItems.Any(x => newProtectionTools.IsSame(x.ProtectionTools))) {
+							var stillRequired = emp.UsedNorms.Where(n => !n.Archival).SelectMany(n => n.Items)
+								.Any(x => !x.IsDisabled && !x.ProtectionTools.Archival && source.ProtectionTools.IsSame(x.ProtectionTools)
+									&& x.NormCondition?.MatchesForEmployee(emp) != false);
+							if(!stillRequired)
+								source.ProtectionTools = newProtectionTools;
 						}
 						issueModel.UpdateWorkwearItems(new[] { emp }, UoW);
 						UoW.Save(emp);

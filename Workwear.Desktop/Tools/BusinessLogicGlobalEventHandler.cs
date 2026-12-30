@@ -27,6 +27,10 @@ namespace Workwear.Tools
 		{
 			LifetimeScope = lifetimeScope ?? throw new ArgumentNullException(nameof(lifetimeScope));
 
+			QS.DomainModel.NotifyChange.NotifyConfiguration.Instance.BatchSubscribe(HandleDeleteEmployeeCardItem)
+				.IfEntity<EmployeeCardItem>()
+				.AndChangeType(QS.DomainModel.NotifyChange.TypeOfChangeEvent.Delete);
+
 			QS.DomainModel.NotifyChange.NotifyConfiguration.Instance.BatchSubscribe(HandleDeleteEmployeeVacation)
 				.IfEntity<EmployeeVacation>()
 				.AndChangeType(QS.DomainModel.NotifyChange.TypeOfChangeEvent.Delete);
@@ -50,6 +54,15 @@ namespace Workwear.Tools
 			QS.DomainModel.NotifyChange.NotifyConfiguration.Instance.BatchSubscribe(HandleChangeCollectiveExpense)
 				.IfEntity<CollectiveExpense>()
 				.Or.IfEntity<CollectiveExpenseItem>();
+		}
+
+		private static void HandleDeleteEmployeeCardItem(QS.DomainModel.NotifyChange.EntityChangeEvent[] changeEvents)
+		{
+			foreach(var change in changeEvents) {
+				var item = change.GetEntity<EmployeeCardItem>();
+				if(item?.EmployeeCard != null && NHibernateUtil.IsInitialized(item.EmployeeCard))
+					item.EmployeeCard.RemovedWorkwearItems.Remove(item);
+			}
 		}
 
 		private static void HandleChangeCollectiveExpense(QS.DomainModel.NotifyChange.EntityChangeEvent[] changeEvents)

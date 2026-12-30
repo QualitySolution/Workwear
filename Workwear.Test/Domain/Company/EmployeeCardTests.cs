@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using NSubstitute;
 using NSubstitute.ReturnsExtensions;
@@ -13,6 +12,38 @@ namespace Workwear.Test.Domain.Company
 	[TestFixture(TestOf = typeof(EmployeeCard))]
 	public class EmployeeCardTests
 	{
+		[Test(Description = "При смене нормы до сохранения переиспользуется сохранённая потребность по тому же СИЗ.")]
+		public void UpdateWorkwearItems_ReassignBeforeSave_ReusesSavedItem() {
+			var firstNorm = new Norm { Id = 1 };
+			firstNorm.AddItem(new ProtectionTools { Id = 10 });
+			var secondNorm = new Norm { Id = 2 };
+			var secondItem = secondNorm.AddItem(new ProtectionTools { Id = 10 });
+			var employee = new EmployeeCard { Id = 1 };
+			employee.AddUsedNorm(firstNorm);
+			var saved = employee.WorkwearItems.Single();
+			saved.Id = 5;
+
+			employee.RemoveUsedNorm(firstNorm);
+			employee.AddUsedNorm(secondNorm);
+
+			Assert.That(employee.WorkwearItems.Single(), Is.SameAs(saved));
+			Assert.That(saved.ActiveNormItem, Is.SameAs(secondItem));
+			Assert.That(employee.RemovedWorkwearItems, Is.Empty);
+		}
+
+		[Test(Description = "Две нормы с разными экземплярами одного СИЗ создают одну потребность сотрудника.")]
+		public void UpdateWorkwearItems_SameProtectionToolsId_CreatesOneRequirement() {
+			var firstNorm = new Norm { Id = 1 };
+			firstNorm.AddItem(new ProtectionTools { Id = 10 });
+			var secondNorm = new Norm { Id = 2 };
+			secondNorm.AddItem(new ProtectionTools { Id = 10 });
+			var employee = new EmployeeCard();
+
+			employee.AddUsedNorms(new[] { firstNorm, secondNorm });
+
+			Assert.That(employee.WorkwearItems, Has.Count.EqualTo(1));
+		}
+
 		[Test(Description = "После замены ссылок на СИЗ пересчёт оставляет одну потребность по норме с большей годовой выдачей.")]
 		public void UpdateWorkwearItems_ReplaceProtectionTools_MergesRequirements() {
 			var source = new ProtectionTools { Id = 1 };

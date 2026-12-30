@@ -409,6 +409,8 @@ namespace Workwear.Domain.Company
 		}
 		#endregion
 		#region Функции для работы с коллекцией потребностей
+		public virtual List<EmployeeCardItem> RemovedWorkwearItems { get; } = new List<EmployeeCardItem>();
+
 		/// <summary>
 		/// Перестраивает только доменную коллекцию потребностей по применённым нормам.
 		/// Для загрузки выдач, пересчёта дат и сохранения используйте EmployeeIssueModel.UpdateWorkwearItems.
@@ -422,13 +424,16 @@ namespace Workwear.Domain.Company
 					continue;
 
 				foreach (var normItem in norm.Items.Where(n=> !n.IsDisabled && !n.ProtectionTools.Archival)) {
-        
-					if(!normItem.NormCondition?.MatchesForEmployee(this) ?? false) 
+					if(!normItem.NormCondition?.MatchesForEmployee(this) ?? false)
 						continue;
-					var currentItem = WorkwearItems.FirstOrDefault (i => i.ProtectionTools == normItem.ProtectionTools);
+					var currentItem = WorkwearItems.FirstOrDefault(i => DomainHelper.EqualDomainObjects(i.ProtectionTools, normItem.ProtectionTools));
 					if (currentItem == null) {
-						//FIXME Возможно нужно проверять если что-то подходящее уже выдавалось то пересчитывать.
-						currentItem = new EmployeeCardItem (this, normItem);
+						// При смене нормы до сохранения восстанавливаем прежнюю строку с тем же ID.
+						currentItem = RemovedWorkwearItems.FirstOrDefault(i => DomainHelper.EqualDomainObjects(i.ProtectionTools, normItem.ProtectionTools));
+						if(currentItem != null)
+							RemovedWorkwearItems.Remove(currentItem);
+						else
+							currentItem = new EmployeeCardItem(this, normItem);
 						WorkwearItems.Add (currentItem);
 					}
 					if(processed.Contains (currentItem)) {
@@ -443,7 +448,11 @@ namespace Workwear.Domain.Company
 			}
 			// Удаляем больше ненужные
 			var needRemove = WorkwearItems.Where (i => !processed.Contains (i));
-			needRemove.ToList ().ForEach (i => WorkwearItems.Remove (i));
+			foreach(var item in needRemove.ToList()) {
+				if(item.Id > 0)
+					RemovedWorkwearItems.Add(item);
+				WorkwearItems.Remove(item);
+			}
 			return processed;
 		}
 
